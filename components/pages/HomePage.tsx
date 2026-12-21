@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, Check, ChevronLeft, ChevronRight, Copy, CreditCard, MapPin, ShieldCheck, Store, Ticket, TimerReset,
+  ArrowRight, Check, ChevronLeft, ChevronRight, Copy, CreditCard, MapPin, ShieldCheck, Store, Ticket, Zap,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
 import { AppLink, CategoryIcon, ProductCard, ProductGridSkeleton } from '../ui';
@@ -11,7 +11,7 @@ import { discountPercent, naira } from '@/lib/format';
 import type { Banner, Product, Voucher } from '@/lib/types';
 
 function useCountdown() {
-  const target = useRef(Date.now() + 6 * 3600 * 1000 + 42 * 60 * 1000 + 18 * 1000);
+  const target = useRef(Date.now() + 2 * 3600 * 1000 + 14 * 60 * 1000 + 38 * 1000);
   const [left, setLeft] = useState(target.current - Date.now());
   useEffect(() => {
     const t = window.setInterval(() => setLeft(Math.max(0, target.current - Date.now())), 1000);
@@ -91,7 +91,7 @@ export default function HomePage() {
         cta_label: 'Start shopping',
         cta_link: '/search',
         theme,
-        tone: theme === 'blackfriday' ? 'black' : 'cream',
+        tone: 'orange',
         active: 1,
         sort: 0,
       },
@@ -107,10 +107,13 @@ export default function HomePage() {
   }, [slides.length]);
 
   const active = slides[Math.min(slide, slides.length - 1)] || slides[0];
+  const heroArt = flash[0]?.images?.[0] || top[0]?.images?.[0] || all[0]?.images?.[0] || '';
   const topPct = useMemo(
     () => top.reduce((best, p) => Math.max(best, discountPercent(p.price, p.compare_at_price)), 0),
     [top],
   );
+  const pad2 = (n: number) => String(n).padStart(2, '0');
+  const clock = `${pad2(countdown.hours)}:${pad2(countdown.mins)}:${pad2(countdown.secs)}`;
 
   async function copyCode(code: string) {
     try {
@@ -125,33 +128,31 @@ export default function HomePage() {
 
   return (
     <div className="home">
-      <section className="hero-wrap">
+      <section className="home-hero-wrap">
         <div className="container">
-          <div className={`hero tone-${active.tone}`}>
-            <div className="hero-copy" key={active.id}>
-              <span className="hero-eyebrow">{active.eyebrow || themeInfo.name}</span>
+          <div className="home-hero">
+            {heroArt && <img className="home-hero-art" src={heroArt} alt="" aria-hidden="true" />}
+            <div className="home-hero-copy" key={active.id}>
+              <span className="home-hero-badge">{active.eyebrow || themeInfo.name}</span>
               <h1>{active.title}</h1>
               <p>{active.subtitle}</p>
-              <div className="hero-actions">
-                <AppLink href={active.cta_link} className="btn btn-primary">
-                  {active.cta_label || 'Shop now'} <ArrowRight size={16} />
-                </AppLink>
-                <AppLink href="/categories" className="btn btn-ghost">Browse categories</AppLink>
-              </div>
+              <AppLink href={active.cta_link || '/search'} className="home-hero-cta">
+                {active.cta_label || 'Shop now'} <ArrowRight size={16} />
+              </AppLink>
             </div>
           </div>
           {slides.length > 1 && (
-            <div className="hero-controls">
+            <div className="home-hero-controls">
               <button type="button" onClick={() => setSlide((s) => (s - 1 + slides.length) % slides.length)} aria-label="Previous banner">
-                <ChevronLeft size={17} />
+                <ChevronLeft size={16} />
               </button>
-              <div className="hero-dots">
+              <div className="home-hero-dots">
                 {slides.map((b, i) => (
                   <button key={b.id} type="button" className={i === slide ? 'on' : ''} onClick={() => setSlide(i)} aria-label={`Show banner ${i + 1}`} />
                 ))}
               </div>
               <button type="button" onClick={() => setSlide((s) => (s + 1) % slides.length)} aria-label="Next banner">
-                <ChevronRight size={17} />
+                <ChevronRight size={16} />
               </button>
             </div>
           )}
@@ -159,7 +160,7 @@ export default function HomePage() {
       </section>
 
       {categories.length > 0 && (
-        <section className="container section sec-cats">
+        <section className="container sec-cats home-cats">
           <div className="cat-card">
             <div className="cat-card-head">
               <h2>Shop by category</h2>
@@ -174,6 +175,24 @@ export default function HomePage() {
               ))}
             </div>
           </div>
+        </section>
+      )}
+
+      {(loading || flash.length > 0) && (
+        <section className="container home-section">
+          <div className="hs-head">
+            <div className="hs-title">
+              <Zap size={21} />
+              <h2>Flash Deals</h2>
+              <span className="hs-countdown" aria-label="Time left in this flash sale">{clock}</span>
+            </div>
+            <AppLink href="/search?flash=1" className="hs-more">See all</AppLink>
+          </div>
+          {loading ? <ProductGridSkeleton count={4} /> : (
+            <div className="product-grid product-rail">
+              {flash.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
+            </div>
+          )}
         </section>
       )}
 
@@ -192,83 +211,48 @@ export default function HomePage() {
         </AppLink>
       </section>
 
-      {(loading || flash.length > 0) && (
-        <section className="container section">
-          <div className="flash-shell">
-            <div className="flash-head">
-              <div className="flash-title">
-                <h2>Flash Sales</h2>
-                <span className="eyebrow light"><TimerReset size={13} /> Limited time</span>
-              </div>
-              <div className="countdown" aria-label="Time left in this flash sale">
-                <div><strong>{String(countdown.hours).padStart(2, '0')}</strong><span>Hrs</span></div>
-                <em>:</em>
-                <div><strong>{String(countdown.mins).padStart(2, '0')}</strong><span>Min</span></div>
-                <em>:</em>
-                <div><strong>{String(countdown.secs).padStart(2, '0')}</strong><span>Sec</span></div>
-              </div>
-              <AppLink href="/search?flash=1" className="flash-go" ariaLabel="See all flash deals">
-                <ArrowRight size={17} />
-              </AppLink>
-            </div>
-            <div className="flash-body">
-              {loading ? <ProductGridSkeleton count={4} /> : (
-                <div className="product-grid product-rail">
-                  {flash.map((p, i) => <ProductCard key={p.id} product={p} delay={i * 40} />)}
-                </div>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
       {(loading || top.length > 0) && (
-        <section className="container section">
-          <div className="j-block j-dark">
-            <div className="j-head">
-              <div>
-                <h2>Top Sellers</h2>
-                <p>{topPct > 0 ? `Up to ${topPct}% off` : 'Most loved picks'}</p>
-              </div>
-              <AppLink href="/search?sort=popular" className="j-go" ariaLabel="See all top sellers">
-                <ArrowRight size={18} />
-              </AppLink>
+        <section className="container home-section">
+          <div className="hs-head">
+            <div className="hs-title">
+              <h2>Top Sellers</h2>
+              {topPct > 0 && <span className="hs-sub">Up to {topPct}% off</span>}
             </div>
-            {loading ? <ProductGridSkeleton count={4} /> : (
-              <div className="product-grid product-rail">
-                {top.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
-              </div>
-            )}
+            <AppLink href="/search?sort=popular" className="hs-more">See all</AppLink>
           </div>
+          {loading ? <ProductGridSkeleton count={4} /> : (
+            <div className="product-grid home-grid">
+              {top.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
+            </div>
+          )}
         </section>
       )}
 
       {(loading || fresh.length > 0) && (
-        <section className="container section">
-          <div className="j-block j-orange">
-            <div className="j-head">
-              <div>
-                <h2>New Arrivals</h2>
-                <p>Fresh finds, added this week</p>
-              </div>
-              <AppLink href="/search?sort=newest" className="j-go" ariaLabel="See all new arrivals">
-                <ArrowRight size={18} />
-              </AppLink>
+        <section className="container home-section">
+          <div className="hs-head">
+            <div className="hs-title">
+              <h2>New Arrivals</h2>
+              <span className="hs-sub">Fresh finds, added this week</span>
             </div>
-            {loading ? <ProductGridSkeleton count={4} /> : (
-              <div className="product-grid product-rail">
-                {fresh.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
-              </div>
-            )}
+            <AppLink href="/search?sort=newest" className="hs-more">See all</AppLink>
           </div>
+          {loading ? <ProductGridSkeleton count={4} /> : (
+            <div className="product-grid home-grid">
+              {fresh.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
+            </div>
+          )}
         </section>
       )}
 
       {vouchers.length > 0 && (
-        <section className="container section">
-          <div className="section-head" data-reveal>
-            <div><h2>Coupons for you</h2></div>
-            <AppLink href="/vouchers" className="text-link">All vouchers <ArrowRight size={16} /></AppLink>
+        <section className="container home-section">
+          <div className="hs-head">
+            <div className="hs-title">
+              <Ticket size={20} />
+              <h2>Coupons for you</h2>
+            </div>
+            <AppLink href="/vouchers" className="hs-more">All vouchers</AppLink>
           </div>
           <div className="coupon-rail">
             {vouchers.slice(0, 6).map((v) => (
@@ -288,15 +272,17 @@ export default function HomePage() {
       )}
 
       {(loading || all.length > 0) && (
-        <section className="container section">
-          <div className="section-head" data-reveal>
-            <div><h2>More to love</h2></div>
-            <AppLink href="/search" className="text-link">See all <ArrowRight size={16} /></AppLink>
+        <section className="container home-section" id="discovery">
+          <div className="hs-head">
+            <div className="hs-title">
+              <h2>Picked for You</h2>
+            </div>
+            <AppLink href="/search" className="hs-more">See all</AppLink>
           </div>
           {loading ? <ProductGridSkeleton count={6} /> : (
             <>
-              <div className="product-grid more-grid">
-                {all.slice(0, shown).map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 2) * 40} />)}
+              <div className="product-grid home-grid">
+                {all.slice(0, shown).map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
               </div>
               {shown < all.length && (
                 <div className="more-wrap">
@@ -310,14 +296,14 @@ export default function HomePage() {
         </section>
       )}
 
-      <section className="container section trust-strip">
+      <section className="container home-section trust-strip">
         <div className="trust-item"><span><MapPin size={18} /></span><div><strong>Pickup near campus</strong><small>UNIPORT and CHOBA points</small></div></div>
         <div className="trust-item"><span><CreditCard size={18} /></span><div><strong>Pay online safely</strong><small>Powered by Paystack</small></div></div>
         <div className="trust-item"><span><ShieldCheck size={18} /></span><div><strong>Verified reviews</strong><small>Only after collected pickups</small></div></div>
         <div className="trust-item"><span><Store size={18} /></span><div><strong>Local sellers welcome</strong><small>Every listing is approved</small></div></div>
       </section>
 
-      <section className="container section">
+      <section className="container home-section">
         <div className="vendor-band">
           <div className="vendor-band-copy">
             <h2>Have something good to sell?</h2>

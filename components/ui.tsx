@@ -4,7 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import {
   Gem, SprayCan, Flower2, Scissors, Ribbon, Shirt, Footprints, Handbag, Watch, Glasses, ShoppingBag,
-  Heart, Plus, X, ArrowRight, CircleCheck, CircleAlert, Gift, Snowflake, PartyPopper, MapPin,
+  Heart, ShoppingCart, X, ArrowRight, CircleCheck, CircleAlert, Gift, Snowflake, PartyPopper, MapPin,
 } from 'lucide-react';
 import { useStore } from './StoreContext';
 import { discountPercent, naira, statusTone } from '@/lib/format';
@@ -131,6 +131,10 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
   }
 
   const delayStyle = { '--d': `${Math.min(delay, 320)}ms` } as React.CSSProperties;
+  const pct =
+    product.compare_at_price && product.compare_at_price > product.price
+      ? discountPercent(product.price, product.compare_at_price)
+      : 0;
 
   return (
     <article className={`product-card${product.is_sample ? ' is-sample' : ''}`} data-reveal style={delayStyle}>
@@ -139,6 +143,7 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
           <ProductImage src={product.images?.[0]} alt={product.title} icon={product.category_icon} />
         </AppLink>
         <div className="pc-badges">
+          {pct > 0 ? <span className="tag tag-deal">-{pct}%</span> : null}
           {product.is_sample ? <span className="tag tag-sample">Sample</span> : null}
           {!product.is_sample && product.is_flash ? <span className="tag tag-flash">Flash sale</span> : null}
         </div>
@@ -155,21 +160,6 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
         >
           <Heart size={16} fill={saved ? 'currentColor' : 'none'} strokeWidth={1.8} />
         </button>
-        {product.is_sample ? (
-          <AppLink href={href} className="pc-add pc-add-link" ariaLabel={`View ${product.title}`}>
-            <ArrowRight size={16} />
-          </AppLink>
-        ) : soldOut ? (
-          <span className="pc-add pc-add-off">Sold out</span>
-        ) : hasOptions ? (
-          <button type="button" className="pc-add pc-add-link" onClick={() => navigate(href)} aria-label={`Choose options for ${product.title}`}>
-            <ArrowRight size={16} />
-          </button>
-        ) : (
-          <button type="button" className={`pc-add${adding ? ' is-adding' : ''}`} onClick={quickAdd} aria-label={`Add ${product.title} to cart`}>
-            <Plus size={18} strokeWidth={2.4} />
-          </button>
-        )}
       </div>
       <div className="pc-body">
         <AppLink href={href} className="pc-title">
@@ -189,6 +179,21 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
         <div className="pc-foot">
           <Price price={product.price} compareAt={product.compare_at_price} />
         </div>
+        {product.is_sample ? (
+          <AppLink href={href} className="pc-cta pc-cta-link" ariaLabel={`View ${product.title}`}>
+            View item <ArrowRight size={14} />
+          </AppLink>
+        ) : soldOut ? (
+          <span className="pc-cta pc-cta-off">Sold out</span>
+        ) : hasOptions ? (
+          <button type="button" className="pc-cta pc-cta-alt" onClick={() => navigate(href)} aria-label={`Choose options for ${product.title}`}>
+            Choose options
+          </button>
+        ) : (
+          <button type="button" className={`pc-cta${adding ? ' is-adding' : ''}`} onClick={quickAdd} aria-label={`Add ${product.title} to cart`}>
+            <ShoppingCart size={15} /> {adding ? 'Added' : 'Add to Cart'}
+          </button>
+        )}
       </div>
     </article>
   );

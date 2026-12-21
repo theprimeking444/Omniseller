@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Heart, House, LayoutGrid, Search, ShoppingCart, UserRound, Package, ChevronRight, Menu, X, TimerReset, Ticket, ShieldCheck, Store, ShoppingBag,
+  Heart, House, LayoutGrid, Search, ShoppingCart, UserRound, Package, ChevronRight, Menu, X, TimerReset, Ticket, ShieldCheck, Store, ShoppingBag, Truck,
 } from 'lucide-react';
 import { StoreContext, type AuthMode, type StoreContextValue } from './StoreContext';
 import AuthForm from './AuthForm';
@@ -475,8 +475,8 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
 
         <div className="top-strip">
           <div className="container strip-inner">
-            <span className="strip-greeting">{themeInfo.greeting}</span>
-            <span className="strip-right">Pickup at UNIPORT &amp; CHOBA · Pay safely with Paystack</span>
+            <span className="strip-greeting"><Truck size={15} /> Pickup at UNIPORT &amp; CHOBA · Buyer protection</span>
+            <span className="strip-right">Pay safely with Paystack</span>
           </div>
         </div>
 
@@ -492,13 +492,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
               <Menu size={22} />
             </button>
             <Logo />
-            <nav className="desktop-nav" aria-label="Main">
-              <AppLink href="/search" className={path === '/search' && !query.get('flash') && !query.get('new') ? 'active' : ''}>Shop</AppLink>
-              <AppLink href="/search?flash=1" className={query.get('flash') ? 'active' : ''}>Flash Sales</AppLink>
-              <AppLink href="/search?new=1" className={query.get('new') ? 'active' : ''}>New In</AppLink>
-              <AppLink href="/vouchers" className={path === '/vouchers' ? 'active' : ''}>Vouchers</AppLink>
-              <AppLink href="/help" className={path === '/help' ? 'active' : ''}>Help</AppLink>
-            </nav>
             <form
               className="header-search"
               role="search"
@@ -509,31 +502,40 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
               }}
             >
               <Search size={17} />
-              <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Search products, bags, watches…" aria-label="Search products" />
-              <button type="submit" aria-label="Search"><ChevronRight size={17} /></button>
+              <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Search air fryers, earbuds, beauty, fashion…" aria-label="Search products" />
+              <button type="submit" aria-label="Search"><Search size={15} /><span>Search</span></button>
             </form>
             <div className="header-actions">
-              <AppLink href="/wishlist" className="icon-btn hide-mobile header-wish" ariaLabel="Wishlist">
-                <Heart size={21} />
-                {wishlist.length > 0 && <span className="count-dot">{wishlist.length}</span>}
+              <AppLink href="/wishlist" className="header-pill hide-mobile" ariaLabel="Wishlist">
+                <Heart size={18} /><span className="pill-label">Wishlist</span>
+                {wishlist.length > 0 && <em className="cart-badge">{wishlist.length > 99 ? '99+' : wishlist.length}</em>}
               </AppLink>
               <span id="cart-target" className="cart-target">
-                <AppLink href="/cart" className="icon-btn header-wish" ariaLabel="Cart">
-                  <ShoppingCart size={21} />
-                  {cartCount > 0 && <span className="count-dot count-orange">{cartCount > 99 ? '99+' : cartCount}</span>}
+                <AppLink href="/cart" className="header-pill header-cart" ariaLabel="Cart">
+                  <ShoppingCart size={18} /><span className="pill-label">Cart</span>
+                  {cartCount > 0 && <em className="cart-badge">{cartCount > 99 ? '99+' : cartCount}</em>}
                 </AppLink>
               </span>
               {user ? (
-                <AppLink href="/account" className="header-account" ariaLabel="Your account">
-                  <AvatarImage src={user.picture} name={user.name} size={32} />
+                <AppLink href="/account" className="header-pill header-account" ariaLabel="Your account">
+                  <AvatarImage src={user.picture} name={user.name} size={28} />
+                  <span className="pill-label">Account</span>
                 </AppLink>
               ) : (
-                <button type="button" className="header-signin" onClick={() => openAuth('login')} disabled={!authReady}>
-                  Sign in
+                <button type="button" className="header-pill" onClick={() => openAuth('login')} disabled={!authReady}>
+                  <UserRound size={19} /><span className="pill-label">Sign in</span>
                 </button>
               )}
             </div>
           </div>
+          <nav className="cat-chips" aria-label="Departments">
+            <div className="container cat-chips-inner">
+              <AppLink href="/search" className={`dept-chip${path === '/search' && !query.get('flash') && !query.get('new') ? ' on' : ''}`}>All Deals</AppLink>
+              {categories.map((c) => (
+                <AppLink key={c.id} href={`/category/${c.slug}`} className={`dept-chip${path === `/category/${c.slug}` ? ' on' : ''}`}>{c.name}</AppLink>
+              ))}
+            </div>
+          </nav>
         </header>
 
         {menuOpen && (
