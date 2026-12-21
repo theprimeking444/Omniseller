@@ -744,6 +744,12 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 .photo-add.busy { opacity: .7; pointer-events: none; }
 .photo-add input { display: none; }
 .review-form > .btn { align-self: flex-start; }
+.reviews-action-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 15px; }
+.review-add-card { margin: 0 0 16px; }
+.review-add-card h3 { font-family: var(--font-sans); font-weight: 700; font-size: 18px; margin: 0 0 12px; }
+.admin-add-form { display: flex; align-items: flex-end; gap: 10px; flex-wrap: wrap; margin: 0 0 16px; }
+.admin-add-form .field { flex: 1 1 260px; max-width: 420px; margin: 0; }
+.admin-add-form .btn { min-height: 44px; }
 .help-layout { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 19px; align-items: start; }
 .help-main, .help-side { display: flex; flex-direction: column; gap: 15px; min-width: 0; }
 .help-card { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 21px; }

@@ -24,6 +24,7 @@ type Stats = {
 type AdminCustomer = { id: number; name: string; email: string; phone: string | null; picture: string | null; active: number; created_at: string; order_count: number; spend: number; last_order: string | null };
 type AdminVendor = { id: number; name: string; email: string; phone: string | null; active: number; created_at: string; product_count: number; pending_count: number; live_count: number; order_count: number; revenue: number };
 type AdminReview = Review & { product_title: string; product_slug: string };
+type AdminEmailItem = { email: string; source: 'built-in' | 'environment' | 'added'; added_by?: string | null; created_at?: string };
 
 type ModalState =
   | { type: 'product'; item: Product | null }
@@ -43,6 +44,7 @@ const TABS: { id: string; label: string; icon: React.ComponentType<{ size?: numb
   { id: 'orders', label: 'Orders', icon: ReceiptText },
   { id: 'vendors', label: 'Vendors', icon: Store },
   { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'admins', label: 'Admins', icon: ShieldCheck },
   { id: 'reviews', label: 'Reviews', icon: MessageSquareText },
   { id: 'pickup', label: 'Pickup points', icon: MapPin },
   { id: 'settings', label: 'Data & keys', icon: Settings },
@@ -158,6 +160,10 @@ export default function AdminPage() {
   const [vendors, setVendors] = useState<AdminVendor[]>([]);
   const [customers, setCustomers] = useState<AdminCustomer[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [admins, setAdmins] = useState<AdminEmailItem[]>([]);
+  const [newAdminEmail, setNewAdminEmail] = useState('');
+  const [adminBusy, setAdminBusy] = useState(false);
+  const [roleChecked, setRoleChecked] = useState(false);
   const [pickups, setPickups] = useState<PickupPoint[]>([]);
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
@@ -176,13 +182,14 @@ export default function AdminPage() {
       const urls = [
         '/api/admin/stats', '/api/products?all=1&limit=200', '/api/categories?all=1', '/api/banners?all=1', '/api/vouchers?all=1',
         '/api/admin/orders', '/api/admin/vendors', '/api/admin/customers', '/api/admin/reviews', '/api/pickup-points?all=1',
+        '/api/admin/admins',
       ];
       const responses = await Promise.all(urls.map((u) => fetch(u, { cache: 'no-store' }).then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }))));
       if (responses.some((r) => !r.ok)) {
         const bad = responses.find((r) => !r.ok);
         throw new Error(bad?.data?.error || 'We could not load the admin data.');
       }
-      const [s, p, c, b, v, o, ve, cu, re, pk] = responses.map((r) => r.data);
+      const [s, p, c, b, v, o, ve, cu, re, pk, ad] = responses.map((r) => r.data);
       setStats(s);
       setProducts(p.products || []);
       setCategories(c.categories || []);
@@ -193,6 +200,7 @@ export default function AdminPage() {
       setCustomers(cu.customers || []);
       setReviews(re.reviews || []);
       setPickups(pk.points || []);
+      setAdmins(ad.admins || []);
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'We could not load the admin data.');
     } finally {
@@ -203,6 +211,65 @@ export default function AdminPage() {
   useEffect(() => {
     if (user?.role === 'admin') loadAll();
   }, [user, loadAll]);
+
+  // A signed-in customer whose email an admin added can open /admin and get in right away.
+  useEffect(() => {
+    if (!authReady) return;
+    if (!user || user.role === 'admin') {
+      setRoleChecked(true);
+      return;
+    }
+    let cancelled = false;
+    refreshUser().finally(() => {
+      if (!cancelled) setRoleChecked(true);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [authReady, user, refreshUser]);
+
+  async function addAdmin(e: React.FormEvent) {
+    e.preventDefault();
+    const email = newAdminEmail.trim().toLowerCase();
+    if (!email) return;
+    setAdminBusy(true);
+    try {
+      const res = await fetch('/api/admin/admins', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not add that admin.', 'error');
+        return;
+      }
+      setAdmins(data.admins || []);
+      setNewAdminEmail('');
+      toast(data.message || `${email} is now an admin.`);
+      bump();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setAdminBusy(false);
+    }
+  }
+
+  async function removeAdmin(email: string) {
+    if (!window.confirm(`Remove ${email} as an admin? Their account goes back to a customer account.`)) return;
+    setAdminBusy(true);
+    try {
+      const res = await fetch(`/api/admin/admins/${encodeURIComponent(email)}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not remove that admin.', 'error');
+        return;
+      }
+      setAdmins(data.admins || []);
+      toast(data.message || `${email} is no longer an admin.`);
+      bump();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setAdminBusy(false);
+    }
+  }
 
   async function afterChange() {
     bump();
@@ -353,13 +420,17 @@ export default function AdminPage() {
     );
   }
 
+  if (user.role !== 'admin' && !roleChecked) {
+    return <div className="container page-pad"><div className="sk sk-line" style={{ width: '100%', height: 260 }} /></div>;
+  }
+
   if (user.role !== 'admin') {
     return (
       <div className="container page-pad">
         <EmptyState
           icon={<ShieldCheck size={30} />}
           title="Admin access only"
-          text={`You are signed in as ${user.email}, which is a ${user.role} account. Admin tools need an admin account.`}
+          text={`You are signed in as ${user.email}, which is a ${user.role} account. Admin tools need an admin account. If an admin added your email, sign out and sign in again, or refresh this page.`}
           action={<div className="inline-actions"><AppLink href="/account" className="btn btn-primary">Go to your account</AppLink><button type="button" className="btn btn-outline" onClick={logout}>Sign out</button></div>}
         />
       </div>
@@ -726,6 +797,43 @@ export default function AdminPage() {
                   </table>
                 </div>
               )}
+            </section>
+          )}
+
+          {/* ── Admins ───────────────────────────────────────────── */}
+          {tab === 'admins' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head"><div><h2>Admin emails</h2><p>An email on this list gets the admin dashboard. When that person signs up or signs in, the account becomes admin. If the account already exists, it switches to admin at once and /admin opens the dashboard for it.</p></div></div>
+              <form className="admin-add-form" onSubmit={addAdmin}>
+                <label className="field">
+                  <span>Add an email as admin</span>
+                  <input type="email" value={newAdminEmail} onChange={(e) => setNewAdminEmail(e.target.value)} placeholder="name@example.com" required />
+                </label>
+                <button type="submit" className="btn btn-primary" disabled={adminBusy || !newAdminEmail.trim()}><Plus size={16} /> Add admin</button>
+              </form>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead><tr><th>Email</th><th>Where it comes from</th><th>Remove</th></tr></thead>
+                  <tbody>
+                    {admins.map((a) => {
+                      const isMe = user.email.toLowerCase() === a.email.toLowerCase();
+                      return (
+                        <tr key={a.email}>
+                          <td><strong>{a.email}</strong>{isMe ? <small className="block-small">You</small> : null}</td>
+                          <td>{a.source === 'added' ? `Added here${a.added_by ? ` by ${a.added_by}` : ''}` : a.source === 'built-in' ? 'Built-in admin' : 'Server settings (Railway variables)'}</td>
+                          <td>
+                            {a.source === 'added' && !isMe ? (
+                              <button type="button" className="btn btn-ghost btn-xs danger" disabled={adminBusy} onClick={() => removeAdmin(a.email)}><Trash2 size={14} /> Remove</button>
+                            ) : (
+                              <span className="muted small">{isMe ? 'Your account' : 'Managed in server settings'}</span>
+                            )}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
             </section>
           )}
 

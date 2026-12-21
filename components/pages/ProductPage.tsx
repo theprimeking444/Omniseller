@@ -6,11 +6,12 @@ import {
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
 import { Alert, AppLink, EmptyState, ProductCard, ProductImage, SectionHead, Spinner } from '../ui';
+import { ReviewForm } from './MiscPages';
 import { discountPercent, formatDate, naira } from '@/lib/format';
 import type { Product, Review } from '@/lib/types';
 
 export default function ProductPage({ slug }: { slug: string }) {
-  const { addToCart, wishlist, toggleWishlist, navigate, dataVersion, user } = useStore();
+  const { addToCart, wishlist, toggleWishlist, navigate, dataVersion, user, openAuth, path, toast, bump } = useStore();
   const [product, setProduct] = useState<Product | null>(null);
   const [reviews, setReviews] = useState<Review[]>([]);
   const [related, setRelated] = useState<Product[]>([]);
@@ -20,6 +21,7 @@ export default function ProductPage({ slug }: { slug: string }) {
   const [size, setSize] = useState('');
   const [color, setColor] = useState('');
   const [qty, setQty] = useState(1);
+  const [showReviewForm, setShowReviewForm] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -28,6 +30,7 @@ export default function ProductPage({ slug }: { slug: string }) {
     setProduct(null);
     setImgIndex(0);
     setQty(1);
+    setShowReviewForm(false);
     fetch(`/api/products/${encodeURIComponent(slug)}`, { cache: 'no-store' })
       .then(async (r) => {
         const data = await r.json().catch(() => ({}));
@@ -126,6 +129,7 @@ export default function ProductPage({ slug }: { slug: string }) {
   }
 
   const reviewWord = reviews.length === 1 ? 'review' : 'reviews';
+  const myReview = user ? reviews.find((r) => r.user_id === user.id) : null;
 
   return (
     <div className="product-page">
@@ -256,7 +260,7 @@ export default function ProductPage({ slug }: { slug: string }) {
             <div className="pd-perks">
               <div><MapPin size={18} /><span><strong>Pickup at UNIPORT or CHOBA</strong><small>Choose your point at checkout.</small></span></div>
               <div><CreditCard size={18} /><span><strong>Pay online with Paystack</strong><small>Your payment is confirmed before pickup.</small></span></div>
-              <div><ShieldCheck size={18} /><span><strong>Reviews after pickup</strong><small>Only customers who collected an item can review it.</small></span></div>
+              <div><ShieldCheck size={18} /><span><strong>Reviews from shoppers</strong><small>Sign in to rate and review any product.</small></span></div>
             </div>
           </div>
         </div>
@@ -295,13 +299,40 @@ export default function ProductPage({ slug }: { slug: string }) {
             ) : null}
           </div>
 
+          <div className="reviews-action-row">
+            {myReview ? (
+              <span className="reviewed-note"><MessageSquareText size={14} /> You reviewed this product</span>
+            ) : user ? (
+              <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowReviewForm((v) => !v)} aria-expanded={showReviewForm}>
+                <MessageSquareText size={16} /> {showReviewForm ? 'Close review form' : 'Write a review'}
+              </button>
+            ) : (
+              <button type="button" className="btn btn-outline btn-sm" onClick={() => openAuth('login', path)}>
+                <MessageSquareText size={16} /> Sign in to write a review
+              </button>
+            )}
+          </div>
+
+          {showReviewForm && user && !myReview && (
+            <div className="pending-card review-add-card" data-reveal>
+              <h3>Write a review</h3>
+              <ReviewForm
+                target={{ productId: product.id, productTitle: product.title, productSlug: product.slug }}
+                onDone={() => {
+                  setShowReviewForm(false);
+                  toast('Your review is live.');
+                  bump();
+                }}
+              />
+            </div>
+          )}
+
           {reviews.length === 0 ? (
             <div className="be-first">
               <div className="be-first-icon"><MessageSquareText size={26} /></div>
               <div>
                 <h3>Be the first to review</h3>
-                <p>Bought this item? Once you confirm pickup, you can rate it, write a review and add photos from your account.</p>
-                {user ? <AppLink href="/reviews" className="btn btn-outline btn-sm">Go to pending reviews</AppLink> : null}
+                <p>Try this item? Share your experience. Sign in, click “Write a review”, pick a rating and add up to 3 photos.</p>
               </div>
             </div>
           ) : (

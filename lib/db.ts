@@ -172,6 +172,11 @@ function initDb(): Database.Database {
       key TEXT PRIMARY KEY,
       value TEXT NOT NULL
     );
+    CREATE TABLE IF NOT EXISTS admin_emails (
+      email TEXT PRIMARY KEY COLLATE NOCASE,
+      added_by TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
     CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
     CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
     CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
@@ -187,7 +192,7 @@ function initDb(): Database.Database {
 
 export const BUILT_IN_ADMIN_EMAILS = ['omniseller.admin@gmail.com', 'osimvictorific@gmail.com'];
 
-export function adminEmails(): string[] {
+export function adminEmails(db?: Database.Database): string[] {
   const list: string[] = [];
   const add = (raw: string) => {
     const email = raw.trim().toLowerCase();
@@ -196,6 +201,57 @@ export function adminEmails(): string[] {
   add(process.env.ADMIN_EMAIL || '');
   for (const raw of (process.env.ADMIN_EMAILS || '').split(',')) add(raw);
   for (const email of BUILT_IN_ADMIN_EMAILS) add(email);
+  try {
+    const d = db || getDb();
+    const rows = d.prepare('SELECT email FROM admin_emails').all() as { email: string }[];
+    for (const row of rows) add(row.email);
+  } catch {
+    /* the table may not exist yet during first setup */
+  }
+  return list;
+}
+
+// Where an admin email comes from: the built-in list, the environment, or the Admins tab.
+export type AdminEmailSource = 'built-in' | 'environment' | 'added';
+
+export function envAdminEmails(): string[] {
+  const list: string[] = [];
+  const add = (raw: string) => {
+    const email = raw.trim().toLowerCase();
+    if (email && !list.includes(email)) list.push(email);
+  };
+  add(process.env.ADMIN_EMAIL || '');
+  for (const raw of (process.env.ADMIN_EMAILS || '').split(',')) add(raw);
+  for (const email of BUILT_IN_ADMIN_EMAILS) add(email);
+  return list;
+}
+
+export function adminEmailSource(email: string, db?: Database.Database): AdminEmailSource {
+  const lower = email.trim().toLowerCase();
+  if (envAdminEmails().includes(lower)) return 'environment';
+  if (BUILT_IN_ADMIN_EMAILS.includes(lower)) return 'built-in';
+  const d = db || getDb();
+  const row = d.prepare('SELECT 1 FROM admin_emails WHERE lower(email) = ?').get(lower);
+  return row ? 'added' : 'built-in';
+}
+
+export type AdminEmailRow = { email: string; source: AdminEmailSource; added_by?: string | null; created_at?: string };
+
+// Every admin email with where it comes from, for the Admins tab.
+export function listAdminEmails(): AdminEmailRow[] {
+  const db = getDb();
+  const rows = db.prepare('SELECT email, added_by, created_at FROM admin_emails ORDER BY created_at, email').all() as {
+    email: string; added_by: string | null; created_at: string;
+  }[];
+  const list: AdminEmailRow[] = [];
+  const seen = new Set<string>();
+  for (const email of adminEmails(db)) {
+    const lower = email.trim().toLowerCase();
+    if (seen.has(lower)) continue;
+    seen.add(lower);
+    const row = rows.find((r) => r.email.toLowerCase() === lower);
+    list.push({ email: lower, source: adminEmailSource(lower, db), added_by: row?.added_by ?? null, created_at: row?.created_at });
+  }
   return list;
 }
 
@@ -219,12 +275,13 @@ function adminPasswordFromEnv(email: string, envAdminEmail: string): string {
 function ensureAdmin(db: Database.Database) {
   // Accounts with a reserved admin email always get admin access.
   const promote = db.prepare("UPDATE users SET role = 'admin', active = 1 WHERE lower(email) = ? AND role <> 'admin'");
-  for (const email of adminEmails()) promote.run(email);
+  const allAdminEmails = adminEmails(db);
+  for (const email of allAdminEmails) promote.run(email);
 
   const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@omniseller.ng').trim().toLowerCase();
 
   // Set the password from the environment for each admin email that has one.
-  for (const email of adminEmails()) {
+  for (const email of allAdminEmails) {
     const password = adminPasswordFromEnv(email, envAdminEmail);
     if (!password) continue;
     if (password.length < 8) {

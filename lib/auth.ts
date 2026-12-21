@@ -2,7 +2,7 @@ import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
-import { getDb } from './db';
+import { getDb, isAdminEmail } from './db';
 import type { User } from './types';
 
 export const SESSION_COOKIE = 'os_session';
@@ -85,7 +85,13 @@ export async function getCurrentUser(): Promise<User | null> {
        WHERE s.token = ? AND s.expires_at > datetime('now') AND u.active = 1`,
     )
     .get(token) as Record<string, unknown> | undefined;
-  return safeUser(row);
+  const user = safeUser(row);
+  // An admin can add any email as admin. Promote that account at once, so /admin opens for it.
+  if (user && user.role !== 'admin' && isAdminEmail(user.email)) {
+    db.prepare("UPDATE users SET role = 'admin', active = 1 WHERE id = ?").run(user.id);
+    user.role = 'admin';
+  }
+  return user;
 }
 
 export function getBaseUrl(request: Request): string {

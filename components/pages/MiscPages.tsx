@@ -234,7 +234,9 @@ type PendingItem = {
   product_images: string[];
 };
 
-function ReviewForm({ item, onDone }: { item: PendingItem; onDone: (result: { title: string; slug: string }) => void }) {
+export type ReviewTarget = { productId?: number; orderItemId?: number; productTitle: string; productSlug: string };
+
+export function ReviewForm({ target, onDone }: { target: ReviewTarget; onDone: (result: { title: string; slug: string }) => void }) {
   const { toast, bump } = useStore();
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
@@ -301,7 +303,7 @@ function ReviewForm({ item, onDone }: { item: PendingItem; onDone: (result: { ti
       const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ order_item_id: item.id, rating, body: body.trim(), photos }),
+        body: JSON.stringify(target.orderItemId ? { order_item_id: target.orderItemId, rating, body: body.trim(), photos } : { product_id: target.productId, rating, body: body.trim(), photos }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -310,7 +312,7 @@ function ReviewForm({ item, onDone }: { item: PendingItem; onDone: (result: { ti
       }
       toast('Your review is live.');
       bump();
-      onDone({ title: item.product_title, slug: item.product_slug });
+      onDone({ title: target.productTitle, slug: target.productSlug });
     } catch {
       setError('We could not reach the server. Please try again.');
     } finally {
@@ -460,7 +462,7 @@ export function PendingReviewsPage() {
                 </div>
               </div>
               <ReviewForm
-                item={item}
+                target={{ orderItemId: item.id, productTitle: item.product_title, productSlug: item.product_slug }}
                 onDone={(result) => {
                   setItems((prev) => prev.filter((x) => x.id !== item.id));
                   setJustDone(result);
@@ -494,7 +496,7 @@ export function HelpPage() {
     { q: 'How do I collect my order?', a: 'Go to the pickup point you chose during opening hours. Show your 6-digit order code to the pickup staff, collect your item, then enter the same code under Orders to confirm collection. Confirming collection unlocks reviews for the items you received.' },
     { q: 'What are the pickup hours?', a: 'Both pickup points are open Monday to Friday, 10:00 AM to 6:00 PM, and Saturday, 10:00 AM to 4:00 PM. They are closed on Sunday. If hours change, the checkout page shows the latest times.' },
     { q: 'Can I cancel or get a refund?', a: 'Contact support with your order reference as soon as possible. If an order has not been collected, admin can cancel it and release the stock. Refunds for paid orders are recorded on the order and processed back through Paystack.' },
-    { q: 'How do reviews work?', a: 'Only signed-in customers can review, and only after the order is marked Collected. You can give a rating from 1 to 5, write a review and add up to 3 photos.' },
+    { q: 'How do reviews work?', a: 'Sign in, open any product page and click “Write a review”. You can give a rating from 1 to 5, write a review and add up to 3 photos. You can also review items from a collected order on the Pending reviews page.' },
     { q: 'Why don’t I see shop names?', a: 'Omniseller shows goods only. Vendor names, shops and profiles stay private. That keeps the focus on the product, price and honest reviews.' },
     { q: 'How do I sell on Omniseller?', a: 'Open a vendor account from the “Sell on Omniseller” link. Add your goods with photos, price, stock and variants. New listings go live only after an admin approves them.' },
     { q: 'How do I use a voucher?', a: 'Open the Vouchers page, copy a code, and paste it into the voucher box on the checkout page. Tap Apply to see the discount before you pay. Only one voucher can be used per order.' },

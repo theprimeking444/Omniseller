@@ -79,4 +79,6 @@ https://your-app.up.railway.app/api/payments/webhook
 ## Admin and demo data
 
 - Sign in at `/login` with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or with `omniseller.admin@gmail.com` / `osimvictorific@gmail.com`), then open `/admin`.
+- Admins can add more admin emails in **Admin → Admins**. When a person with an added email signs up or signs in, the account becomes admin. If the account already exists, it switches to admin at once and `/admin` opens the dashboard. Built-in and environment admin emails cannot be removed there.
+- Any signed-in customer can review any product from its product page with **Write a review** (one review per product per customer). Reviews from collected orders are still available on the Pending reviews page.
 - Change your admin password in Account → Change password.
