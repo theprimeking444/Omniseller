@@ -22,9 +22,11 @@ export async function POST(request: Request) {
     const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
     if (existing) return jsonError('An account with this email already exists. Try signing in.', 409);
 
+    // New vendor accounts wait for admin approval before they can list goods.
+    const vendorStatus = role === 'vendor' ? 'pending' : null;
     const info = db
-      .prepare('INSERT INTO users (name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, ?)')
-      .run(name, email, phone || null, hashPassword(password), role);
+      .prepare('INSERT INTO users (name, email, phone, password_hash, role, vendor_status) VALUES (?, ?, ?, ?, ?, ?)')
+      .run(name, email, phone || null, hashPassword(password), role, vendorStatus);
     const user = safeUser(db.prepare('SELECT * FROM users WHERE id = ?').get(Number(info.lastInsertRowid)) as Record<string, unknown>);
     const { token, expiresAt } = createSession(user!.id);
     const res = NextResponse.json({ user });

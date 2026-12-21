@@ -6,6 +6,7 @@ export type User = {
   email: string;
   phone: string | null;
   role: Role;
+  vendor_status?: 'pending' | 'approved' | 'rejected' | null;
   picture: string | null;
   active?: number;
   created_at?: string;

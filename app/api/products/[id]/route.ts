@@ -54,6 +54,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
   if (!user) return jsonError('Please sign in first.', 401);
   try {
     const { id } = await ctx.params;
+    if (user.role === 'vendor' && user.vendor_status !== 'approved') return jsonError('Your vendor account is waiting for admin approval. You can list goods after an admin accepts your application.', 403);
     const existing = findProduct(id);
     if (!existing) return jsonError('We could not find this product.', 404);
     const isAdmin = user.role === 'admin';

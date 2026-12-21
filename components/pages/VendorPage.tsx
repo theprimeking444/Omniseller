@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Boxes, CircleAlert, CircleCheck, Clock, ImagePlus, LayoutDashboard, LogOut, Package, Pencil, Plus, ReceiptText, ShieldCheck, Store, Trash2, Upload, X,
+  ArrowRight, BadgeCheck, Ban, Boxes, CircleAlert, CircleCheck, Clock, ImagePlus, LayoutDashboard, LogOut, Package, Pencil, Plus, ReceiptText, RefreshCw, ShieldCheck, Store, Trash2, Upload, X,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
 import AuthForm from '../AuthForm';
@@ -65,8 +65,13 @@ export default function VendorPage() {
   }, []);
 
   useEffect(() => {
-    if (user?.role === 'vendor') load();
+    if (user?.role === 'vendor' && user.vendor_status === 'approved') load();
   }, [user, load]);
+
+  // A vendor waiting for approval checks again when the page opens or the user clicks Check again.
+  useEffect(() => {
+    if (authReady && user?.role === 'vendor' && user.vendor_status !== 'approved') refreshUser();
+  }, [authReady, user?.role, user?.vendor_status, refreshUser]);
 
   function openAdd() {
     setEditing(null);
@@ -207,10 +212,10 @@ export default function VendorPage() {
           <div className="vendor-pitch" data-reveal>
             <span className="eyebrow">Sell on Omniseller</span>
             <h1>Your goods. Our storefront. One simple dashboard.</h1>
-            <p className="lead">Join as a vendor, add your products with photos, prices and variants, and see the orders that include your items. Every new listing is reviewed by an admin before it goes live.</p>
+            <p className="lead">Apply for a vendor account. An admin must accept your application before you can add goods. After that, add products with photos, prices and variants, and every new listing is checked before it goes live.</p>
             <ul className="vendor-benefits">
               <li><span><Boxes size={19} /></span><div><strong>Add real goods</strong><p>Photos, price, stock, sizes and colours in one form.</p></div></li>
-              <li><span><ShieldCheck size={19} /></span><div><strong>Admin checks first</strong><p>New and edited listings wait for approval before customers see them.</p></div></li>
+              <li><span><ShieldCheck size={19} /></span><div><strong>Admin checks first</strong><p>Your vendor account needs admin approval. New and edited listings also wait for approval.</p></div></li>
               <li><span><Package size={19} /></span><div><strong>Pickup handled at UNIPORT &amp; CHOBA</strong><p>Customers collect from our pickup points. You focus on your goods.</p></div></li>
             </ul>
             <div className="vendor-pitch-note"><Store size={17} /> Vendor accounts are separate from customer accounts. You can use the same email if you like.</div>
@@ -224,7 +229,8 @@ export default function VendorPage() {
               onSuccess={async (u) => {
                 await refreshUser();
                 bump();
-                if (u.role === 'vendor') toast('Welcome to your vendor dashboard.');
+                if (u.role === 'vendor' && u.vendor_status === 'approved') toast('Welcome to your vendor dashboard.');
+                else if (u.role === 'vendor') toast('Your vendor application was sent. An admin will review it.');
                 else toast('You are signed in, but this is not a vendor account.');
               }}
             />
@@ -245,6 +251,31 @@ export default function VendorPage() {
             <div className="inline-actions">
               {user.role === 'admin' && <AppLink href="/admin" className="btn btn-primary">Go to admin dashboard</AppLink>}
               {user.role !== 'admin' && <AppLink href="/account" className="btn btn-primary">Go to your account</AppLink>}
+              <button type="button" className="btn btn-outline" onClick={logout}><LogOut size={16} /> Sign out</button>
+            </div>
+          }
+        />
+      </div>
+    );
+  }
+
+  // ── Vendor waiting for admin approval (or not accepted) ────────────────
+  if (user.vendor_status !== 'approved') {
+    const rejected = user.vendor_status === 'rejected';
+    return (
+      <div className="container page-pad">
+        <EmptyState
+          icon={rejected ? <Ban size={30} /> : <Clock size={30} />}
+          title={rejected ? 'Your vendor application was not accepted' : 'Your vendor application is waiting for admin approval'}
+          text={
+            rejected
+              ? 'An admin did not accept this vendor account, so you cannot add goods. Contact Omniseller support if you think this is a mistake.'
+              : 'An admin will review your application before you can add goods. When it is accepted, your vendor dashboard opens here. Check again later.'
+          }
+          action={
+            <div className="inline-actions">
+              <button type="button" className="btn btn-primary" onClick={async () => { await refreshUser(); }}><RefreshCw size={16} /> Check again</button>
+              <AppLink href="/" className="btn btn-outline">Back to the store</AppLink>
               <button type="button" className="btn btn-outline" onClick={logout}><LogOut size={16} /> Sign out</button>
             </div>
           }

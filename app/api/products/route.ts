@@ -115,6 +115,7 @@ export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return jsonError('Please sign in first.', 401);
   if (user.role !== 'admin' && user.role !== 'vendor') return jsonError('Only approved seller accounts can add products.', 403);
+  if (user.role === 'vendor' && user.vendor_status !== 'approved') return jsonError('Your vendor account is waiting for admin approval. You can list goods after an admin accepts your application.', 403);
 
   try {
     const body = await request.json();

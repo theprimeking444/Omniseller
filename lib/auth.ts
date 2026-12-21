@@ -18,6 +18,7 @@ export function safeUser(row: Record<string, unknown> | undefined | null): User 
     email: String(row.email),
     phone: row.phone ? String(row.phone) : null,
     role: row.role as User['role'],
+    vendor_status: row.role === 'vendor' ? ((row.vendor_status as User['vendor_status']) || 'pending') : null,
     picture: row.picture ? String(row.picture) : null,
     active: row.active === undefined ? 1 : Number(row.active),
     created_at: row.created_at ? String(row.created_at) : undefined,

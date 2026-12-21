@@ -10,6 +10,7 @@ export async function GET() {
   const user = await getCurrentUser();
   if (!user) return jsonError('Please sign in first.', 401);
   if (user.role !== 'vendor') return jsonError('This area is for vendor accounts.', 403);
+  if (user.vendor_status !== 'approved') return jsonError('Your vendor application is waiting for admin approval.', 403);
   const db = getDb();
   const rows = db
     .prepare('SELECT DISTINCT o.id FROM orders o JOIN order_items oi ON oi.order_id = o.id WHERE oi.vendor_id = ? ORDER BY o.id DESC LIMIT 200')

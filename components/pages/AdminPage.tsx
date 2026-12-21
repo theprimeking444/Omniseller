@@ -2,7 +2,7 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, Ban, Boxes, CircleAlert, CircleCheck, Clock, CreditCard, Image as ImageIcon, LayoutDashboard, LayoutGrid, MapPin, MessageSquareText, Palette, Pencil, Plus, ReceiptText, RefreshCw, Search, Settings, ShieldCheck, Store, Ticket, Trash2, Users,
+  ArrowRight, Ban, Boxes, CircleAlert, CircleCheck, Clock, CreditCard, FileSpreadsheet, FileText, Image as ImageIcon, LayoutDashboard, LayoutGrid, MapPin, MessageSquareText, Package, Palette, Pencil, Plus, ReceiptText, RefreshCw, Search, Settings, ShieldCheck, Store, Ticket, Trash2, Users,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
 import AuthForm from '../AuthForm';
@@ -13,16 +13,47 @@ import { THEMES } from '@/lib/themes';
 import type { Banner, Category, Order, PickupPoint, Product, Review, Voucher } from '@/lib/types';
 
 type Stats = {
-  sales: number; testSales: number; paidOrders: number; totalOrders: number; pendingOrders: number; readyOrders: number;
-  customers: number; vendors: number; liveProducts: number; totalProducts: number; pendingProducts: number; lowStock: number;
-  totalReviews: number;
+  sales: number; onlineSales: number; testSales: number; paidOrders: number; avgOrderValue: number; discountsGiven: number; voucherOrders: number;
+  totalOrders: number; pendingOrders: number; confirmedOrders: number; readyOrders: number; collectedOrders: number; cancelledOrders: number; refundedOrders: number;
+  unitsSold: number; unitsCollected: number; unitsAwaitingPickup: number;
+  tracking: { status: string; orders: number; units: number }[];
+  customers: number; vendors: number; pendingVendors: number;
+  liveProducts: number; totalProducts: number; pendingProducts: number; lowStock: number; outOfStock: number; stockUnits: number;
+  totalReviews: number; avgRating: number;
   salesByDay: { date: string; label: string; sales: number; orders: number }[];
   ordersByStatus: { status: string; n: number }[];
   topProducts: { title: string; qty: number; revenue: number }[];
   recentOrders: Order[];
 };
+
+const REPORT_PRESETS: { id: string; label: string }[] = [
+  { id: 'this-month', label: 'This month' },
+  { id: '30d', label: 'Last 30 days' },
+  { id: '60d', label: 'Last 60 days' },
+  { id: '6m', label: 'Last 6 months' },
+  { id: '9m', label: 'Last 9 months' },
+  { id: '12m', label: 'Last 12 months' },
+  { id: 'custom', label: 'Custom dates' },
+];
+
+function dayStr(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+function presetDates(id: string): { from: string; to: string } {
+  const now = new Date();
+  const to = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const from = new Date(to);
+  if (id === 'this-month') from.setTime(new Date(to.getFullYear(), to.getMonth(), 1).getTime());
+  else if (id === '60d') from.setDate(from.getDate() - 59);
+  else if (id === '6m') from.setMonth(from.getMonth() - 6);
+  else if (id === '9m') from.setMonth(from.getMonth() - 9);
+  else if (id === '12m') from.setMonth(from.getMonth() - 12);
+  else from.setDate(from.getDate() - 29);
+  return { from: dayStr(from), to: dayStr(to) };
+}
 type AdminCustomer = { id: number; name: string; email: string; phone: string | null; picture: string | null; active: number; created_at: string; order_count: number; spend: number; last_order: string | null };
-type AdminVendor = { id: number; name: string; email: string; phone: string | null; active: number; created_at: string; product_count: number; pending_count: number; live_count: number; order_count: number; revenue: number };
+type AdminVendor = { id: number; name: string; email: string; phone: string | null; active: number; vendor_status: 'pending' | 'approved' | 'rejected' | null; created_at: string; product_count: number; pending_count: number; live_count: number; order_count: number; revenue: number };
 type AdminReview = Review & { product_title: string; product_slug: string };
 type AdminEmailItem = { email: string; source: 'built-in' | 'environment' | 'added'; added_by?: string | null; created_at?: string };
 
@@ -174,6 +205,11 @@ export default function AdminPage() {
   const [orderFilter, setOrderFilter] = useState('all');
   const [busyId, setBusyId] = useState('');
   const [themeBusy, setThemeBusy] = useState('');
+  const [reportPreset, setReportPreset] = useState('30d');
+  const [reportFrom, setReportFrom] = useState(() => presetDates('30d').from);
+  const [reportTo, setReportTo] = useState(() => presetDates('30d').to);
+  const [reportBusy, setReportBusy] = useState('');
+  const [reportError, setReportError] = useState('');
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -248,6 +284,71 @@ export default function AdminPage() {
       toast('We could not reach the server.', 'error');
     } finally {
       setAdminBusy(false);
+    }
+  }
+
+  function choosePreset(id: string) {
+    setReportPreset(id);
+    if (id !== 'custom') {
+      const range = presetDates(id);
+      setReportFrom(range.from);
+      setReportTo(range.to);
+    }
+    setReportError('');
+  }
+
+  async function downloadReport(format: 'pdf' | 'xlsx') {
+    setReportError('');
+    if (!reportFrom || !reportTo) {
+      setReportError('Choose a start date and an end date.');
+      return;
+    }
+    if (reportFrom > reportTo) {
+      setReportError('The start date must be before the end date.');
+      return;
+    }
+    setReportBusy(format);
+    try {
+      const res = await fetch(`/api/admin/reports?format=${format}&from=${reportFrom}&to=${reportTo}`, { cache: 'no-store' });
+      if (!res.ok) {
+        const data = await res.json().catch(() => ({}));
+        setReportError(data.error || 'We could not build that report. Please try again.');
+        return;
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `omniseller-report-${reportFrom}-to-${reportTo}.${format}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      toast(`${format === 'pdf' ? 'PDF' : 'Excel'} report downloaded for ${reportFrom} to ${reportTo}.`);
+    } catch {
+      setReportError('We could not reach the server. Check your connection and try again.');
+    } finally {
+      setReportBusy('');
+    }
+  }
+
+  async function reviewVendor(v: AdminVendor, action: 'approve' | 'reject') {
+    const word = action === 'approve' ? 'Approve' : 'Reject';
+    if (!window.confirm(`${word} ${v.name}? ${action === 'approve' ? 'They can list goods right away.' : 'They will not be able to list goods.'}`)) return;
+    setBusyId(`vendor-${v.id}`);
+    try {
+      const res = await fetch(`/api/admin/vendors/${v.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not update this vendor.', 'error');
+        return;
+      }
+      toast(data.message || `${v.name} updated.`);
+      await afterChange();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusyId('');
     }
   }
 
@@ -470,18 +571,56 @@ export default function AdminPage() {
           {tab === 'overview' && stats && (
             <>
               <div className="stat-grid">
-                <div className="stat-card"><span className="stat-icon orange"><ReceiptText size={20} /></span><div><small>Total sales</small><strong>{naira(stats.sales)}</strong><em>{stats.paidOrders} paid {stats.paidOrders === 1 ? 'order' : 'orders'}{stats.testSales > 0 ? ` · includes ${naira(stats.testSales)} test payments` : ''}</em></div></div>
-                <div className="stat-card"><span className="stat-icon gold"><Clock size={20} /></span><div><small>Orders to watch</small><strong>{stats.pendingOrders + stats.readyOrders}</strong><em>{stats.pendingOrders} new · {stats.readyOrders} ready for pickup</em></div></div>
-                <div className="stat-card"><span className="stat-icon green"><Users size={20} /></span><div><small>Customers</small><strong>{stats.customers}</strong><em>{stats.vendors} vendor {stats.vendors === 1 ? 'account' : 'accounts'}</em></div></div>
-                <div className="stat-card"><span className="stat-icon dark"><Boxes size={20} /></span><div><small>Products</small><strong>{stats.totalProducts}</strong><em>{stats.pendingProducts} pending · {stats.lowStock} low stock</em></div></div>
+                <div className="stat-card"><span className="stat-icon orange"><ReceiptText size={20} /></span><div><small>Total sales (money made)</small><strong>{naira(stats.sales)}</strong><em>{stats.paidOrders} paid {stats.paidOrders === 1 ? 'order' : 'orders'} · {naira(stats.discountsGiven)} discounts{stats.testSales > 0 ? ` · includes ${naira(stats.testSales)} test payments` : ''}</em></div></div>
+                <div className="stat-card"><span className="stat-icon gold"><CreditCard size={20} /></span><div><small>Average order value</small><strong>{naira(stats.avgOrderValue)}</strong><em>{naira(stats.onlineSales)} paid online · {naira(stats.testSales)} test</em></div></div>
+                <div className="stat-card"><span className="stat-icon gold"><Clock size={20} /></span><div><small>Orders to watch</small><strong>{stats.pendingOrders + stats.confirmedOrders + stats.readyOrders}</strong><em>{stats.pendingOrders} new · {stats.confirmedOrders} confirmed · {stats.readyOrders} ready</em></div></div>
+                <div className="stat-card"><span className="stat-icon green"><Package size={20} /></span><div><small>Items waiting for pickup</small><strong>{stats.unitsAwaitingPickup}</strong><em>{stats.unitsCollected} collected · {stats.unitsSold} sold in paid orders</em></div></div>
+                <div className="stat-card"><span className="stat-icon dark"><Users size={20} /></span><div><small>Customers</small><strong>{stats.customers}</strong><em>{stats.vendors} vendor {stats.vendors === 1 ? 'account' : 'accounts'} · {stats.pendingVendors} waiting</em></div></div>
+                <div className="stat-card"><span className="stat-icon dark"><Boxes size={20} /></span><div><small>Products</small><strong>{stats.totalProducts}</strong><em>{stats.liveProducts} live · {stats.lowStock} low stock · {stats.outOfStock} out of stock</em></div></div>
+                <div className="stat-card"><span className="stat-icon orange"><Package size={20} /></span><div><small>Units in stock</small><strong>{stats.stockUnits}</strong><em>Across {stats.liveProducts} live {stats.liveProducts === 1 ? 'product' : 'products'}</em></div></div>
+                <div className="stat-card"><span className="stat-icon green"><MessageSquareText size={20} /></span><div><small>Reviews</small><strong>{stats.totalReviews}</strong><em>Average {stats.avgRating} out of 5</em></div></div>
               </div>
 
               <div className="overview-mini">
                 <button type="button" onClick={() => { setTab('products'); setProductFilter('pending'); }}><strong>{stats.pendingProducts}</strong><span>Listings waiting for approval</span></button>
+                <button type="button" onClick={() => { setTab('vendors'); }}><strong>{stats.pendingVendors}</strong><span>Vendor applications waiting</span></button>
                 <button type="button" onClick={() => { setTab('products'); setProductFilter('approved'); }}><strong>{stats.lowStock}</strong><span>Products with 3 or fewer in stock</span></button>
-                <button type="button" onClick={() => { setTab('reviews'); }}><strong>{stats.totalReviews}</strong><span>Product reviews</span></button>
                 <button type="button" onClick={() => { setTab('orders'); }}><strong>{stats.readyOrders}</strong><span>Orders ready for pickup</span></button>
+                <button type="button" onClick={() => { setTab('reviews'); }}><strong>{stats.totalReviews}</strong><span>Product reviews</span></button>
               </div>
+
+              <section className="panel report-panel" data-reveal>
+                <div className="panel-head"><div><h2>Download reports (PDF and Excel)</h2><p>Pick any period: a month, 60 days, 6 months, 9 months, 12 months or your own dates. The file shows money made, orders, goods tracking, top products, stock and customers.</p></div></div>
+                <div className="report-controls">
+                  <div className="report-presets" role="group" aria-label="Report period">
+                    {REPORT_PRESETS.map((p) => (
+                      <button key={p.id} type="button" className={`dept-chip${reportPreset === p.id ? ' on' : ''}`} onClick={() => choosePreset(p.id)}>{p.label}</button>
+                    ))}
+                  </div>
+                  <div className="report-dates">
+                    <label className="field"><span>From</span><input type="date" value={reportFrom} max={reportTo || undefined} onChange={(e) => { setReportFrom(e.target.value); setReportPreset('custom'); setReportError(''); }} /></label>
+                    <label className="field"><span>To</span><input type="date" value={reportTo} min={reportFrom || undefined} onChange={(e) => { setReportTo(e.target.value); setReportPreset('custom'); setReportError(''); }} /></label>
+                    <button type="button" className="btn btn-primary" disabled={reportBusy !== ''} onClick={() => downloadReport('pdf')}><FileText size={16} /> {reportBusy === 'pdf' ? 'Building PDF…' : 'Download PDF'}</button>
+                    <button type="button" className="btn btn-dark" disabled={reportBusy !== ''} onClick={() => downloadReport('xlsx')}><FileSpreadsheet size={16} /> {reportBusy === 'xlsx' ? 'Building Excel…' : 'Download Excel'}</button>
+                  </div>
+                  {reportError && <Alert tone="error">{reportError}</Alert>}
+                </div>
+              </section>
+
+              <section className="panel" data-reveal>
+                <div className="panel-head"><div><h2>Goods tracking</h2><p>All orders and units by stage, from placement to pickup. Cancelled and refunded orders show at the end.</p></div><button type="button" className="text-link plain" onClick={() => setTab('orders')}>Manage orders <ArrowRight size={15} /></button></div>
+                <div className="track-grid">
+                  {stats.tracking.map((t) => (
+                    <div key={t.status} className="track-card">
+                      <StatusPill status={t.status as Order['status']} />
+                      <strong>{t.orders}</strong>
+                      <span>{t.orders === 1 ? 'order' : 'orders'}</span>
+                      <small>{t.units} {t.units === 1 ? 'unit' : 'units'}</small>
+                    </div>
+                  ))}
+                </div>
+                <p className="summary-help">{stats.collectedOrders} orders collected · {stats.cancelledOrders} cancelled · {stats.refundedOrders} refunded · {stats.voucherOrders} orders used a voucher.</p>
+              </section>
 
               <div className="dash-two-col">
                 <section className="panel" data-reveal>
@@ -741,18 +880,27 @@ export default function AdminPage() {
           {/* ── Vendors ──────────────────────────────────────────── */}
           {tab === 'vendors' && (
             <section className="panel" data-reveal>
-              <div className="panel-head"><div><h2>Vendors</h2><p>Vendors add goods from their own dashboard. Their new and edited listings wait for approval on the Products tab.</p></div></div>
+              <div className="panel-head"><div><h2>Vendors</h2><p>New vendor accounts wait for your approval before they can add goods. Approve or reject each application here. After approval, their new and edited listings wait for approval on the Products tab.</p></div></div>
               {vendors.length === 0 ? (
                 <div className="table-empty">No vendor accounts yet. Vendors register from the “Sell on Omniseller” page.</div>
               ) : (
                 <div className="table-wrap">
                   <table className="data-table">
-                    <thead><tr><th>Vendor</th><th>Contact</th><th>Listings</th><th>Orders</th><th>Sales from their items</th><th>Account</th></tr></thead>
+                    <thead><tr><th>Vendor</th><th>Contact</th><th>Vendor access</th><th>Listings</th><th>Orders</th><th>Sales from their items</th><th>Account</th></tr></thead>
                     <tbody>
-                      {vendors.map((v) => (
+                      {vendors.map((v) => {
+                        const vs = v.vendor_status || 'approved';
+                        return (
                         <tr key={v.id}>
                           <td><strong>{v.name}</strong><small className="block-small">Joined {formatDate(v.created_at)}</small></td>
                           <td>{v.email}<small className="block-small">{v.phone || 'No phone'}</small></td>
+                          <td>
+                            <span className={`prod-pill ${vs === 'approved' ? 'prod-live' : vs === 'pending' ? 'prod-pending' : 'prod-rejected'}`}>{vs === 'approved' ? 'Approved' : vs === 'pending' ? 'Waiting for approval' : 'Rejected'}</span>
+                            <div className="table-actions">
+                              {vs !== 'approved' && <button type="button" className="btn btn-dark btn-xs" disabled={busyId === `vendor-${v.id}`} onClick={() => reviewVendor(v, 'approve')}><CircleCheck size={14} /> Approve</button>}
+                              {vs !== 'rejected' && <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `vendor-${v.id}`} onClick={() => reviewVendor(v, 'reject')}><Ban size={14} /> Reject</button>}
+                            </div>
+                          </td>
                           <td>{v.live_count} live · {v.pending_count} pending<small className="block-small">{v.product_count} total</small></td>
                           <td>{v.order_count}</td>
                           <td>{naira(v.revenue)}</td>
@@ -761,7 +909,8 @@ export default function AdminPage() {
                             <button type="button" className={`btn btn-xs ${v.active ? 'btn-ghost danger' : 'btn-outline'}`} disabled={busyId === `user-${v.id}`} onClick={() => toggleUser(v.id, Boolean(v.active), v.name, 'vendor')}>{v.active ? 'Suspend' : 'Reactivate'}</button>
                           </td>
                         </tr>
-                      ))}
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

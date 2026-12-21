@@ -28,6 +28,7 @@ function initDb(): Database.Database {
       phone TEXT,
       password_hash TEXT,
       role TEXT NOT NULL DEFAULT 'customer' CHECK(role IN ('customer','vendor','admin')),
+      vendor_status TEXT,
       picture TEXT,
       active INTEGER NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
@@ -183,6 +184,14 @@ function initDb(): Database.Database {
     CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
     CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
   `);
+
+  // Vendor accounts need admin approval before they can list goods.
+  // Older databases get the column here; vendors that already existed are treated as approved.
+  const userCols = db.prepare('PRAGMA table_info(users)').all() as { name: string }[];
+  if (!userCols.some((c) => c.name === 'vendor_status')) {
+    db.exec('ALTER TABLE users ADD COLUMN vendor_status TEXT');
+  }
+  db.prepare("UPDATE users SET vendor_status = 'approved' WHERE role = 'vendor' AND vendor_status IS NULL").run();
 
   ensureAdmin(db);
   seedIfNeeded(db);
