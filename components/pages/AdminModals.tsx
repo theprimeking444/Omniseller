@@ -191,7 +191,7 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
             <label className="check-row"><input type="checkbox" checked={isNew} onChange={(e) => setIsNew(e.target.checked)} /><span>Show in New Arrivals</span></label>
           </div>
           {wasSample && !isSample && (
-            <p className="field-note warn">Saving replaces this sample with live stock. All demo reviews for this product are permanently deleted, so it will show “Be the first to review” until a real customer reviews it.</p>
+            <p className="field-note warn">Saving replaces this sample with live stock. All reviews on this product are permanently deleted, so it will show “Be the first to review” until a real customer reviews it.</p>
           )}
         </div>
 

@@ -159,7 +159,7 @@ export default function ProductPage({ slug }: { slug: string }) {
               {reviews.length > 0 ? (
                 <>
                   <span className="rating-badge">{Number(product.rating || 0).toFixed(1)} out of 5</span>
-                  <a href="#reviews" className="text-link plain">{reviews.length} {product.is_sample ? 'demo ' : ''}{reviewWord}</a>
+                  <a href="#reviews" className="text-link plain">{reviews.length} {reviewWord}</a>
                 </>
               ) : (
                 <span className="muted">No reviews yet</span>
@@ -181,7 +181,7 @@ export default function ProductPage({ slug }: { slug: string }) {
                 <Info size={18} />
                 <div>
                   <strong>Sample listing — not for sale</strong>
-                  <p>This shows how the product page looks. It becomes orderable only after Omniseller replaces it with real stock. Demo reviews are for preview and are not customer testimonials.</p>
+                  <p>This shows how the product page looks. It becomes orderable only after Omniseller replaces it with real stock.</p>
                 </div>
               </div>
             ) : (
@@ -284,15 +284,15 @@ export default function ProductPage({ slug }: { slug: string }) {
         <section className="reviews-section" id="reviews" data-reveal>
           <div className="reviews-head">
             <div>
-              <span className="eyebrow">{product.is_sample ? 'Design preview' : 'Real experiences'}</span>
-              <h2>{product.is_sample ? 'Sample reviews' : 'Ratings & reviews'}</h2>
+              <span className="eyebrow">Reviews</span>
+              <h2>Ratings &amp; reviews</h2>
             </div>
             {reviews.length > 0 ? (
               <div className="reviews-score">
                 <strong>{Number(product.rating || 0).toFixed(1)}</strong>
                 <div>
                   <span>out of 5</span>
-                  <span>{reviews.length} {product.is_sample ? 'demo ' : ''}{reviewWord}</span>
+                  <span>{reviews.length} {reviewWord}</span>
                 </div>
               </div>
             ) : null}
@@ -317,7 +317,6 @@ export default function ProductPage({ slug }: { slug: string }) {
                       <strong>{r.author_name}</strong>
                       <span>{formatDate(r.created_at)}</span>
                     </div>
-                    {r.is_demo ? <span className="demo-tag">Demo review</span> : null}
                   </div>
                   <span className="rating-badge">Rated {r.rating} out of 5</span>
                   <p>{r.body}</p>

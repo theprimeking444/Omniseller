@@ -45,7 +45,7 @@ const TABS: { id: string; label: string; icon: React.ComponentType<{ size?: numb
   { id: 'customers', label: 'Customers', icon: Users },
   { id: 'reviews', label: 'Reviews', icon: MessageSquareText },
   { id: 'pickup', label: 'Pickup points', icon: MapPin },
-  { id: 'settings', label: 'Demo & keys', icon: Settings },
+  { id: 'settings', label: 'Data & keys', icon: Settings },
 ];
 
 function payLabel(status: string): string {
@@ -318,16 +318,16 @@ export default function AdminPage() {
   }
 
   async function deleteDemo() {
-    if (!window.confirm('Delete all demo data? This permanently removes every Sample listing and every demo review. Live products, real reviews, accounts and orders are not touched.')) return;
+    if (!window.confirm('Delete all sample data? This permanently removes every Sample listing and its reviews. Live products, genuine customer reviews, accounts and orders are not touched.')) return;
     setBusyId('demo');
     try {
       const res = await fetch('/api/admin/demo-data', { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
-        toast(data.error || 'We could not delete the demo data.', 'error');
+        toast(data.error || 'We could not delete the sample data.', 'error');
         return;
       }
-      toast(`Removed ${data.removedProducts} sample products and ${data.removedReviews} demo reviews.`);
+      toast(`Removed ${data.removedProducts} sample products and ${data.removedReviews} reviews.`);
       await refreshCategories();
       await afterChange();
     } catch {
@@ -434,7 +434,7 @@ export default function AdminPage() {
               <div className="overview-mini">
                 <button type="button" onClick={() => { setTab('products'); setProductFilter('pending'); }}><strong>{stats.pendingProducts}</strong><span>Listings waiting for approval</span></button>
                 <button type="button" onClick={() => { setTab('products'); setProductFilter('live'); }}><strong>{stats.lowStock}</strong><span>Live items with 3 or fewer in stock</span></button>
-                <button type="button" onClick={() => { setTab('reviews'); setReviewFilter('demo'); }}><strong>{stats.demoReviews}</strong><span>Demo reviews on sample listings</span></button>
+                <button type="button" onClick={() => { setTab('reviews'); setReviewFilter('demo'); }}><strong>{stats.demoReviews}</strong><span>Reviews on sample listings</span></button>
                 <button type="button" onClick={() => { setTab('reviews'); setReviewFilter('real'); }}><strong>{stats.realReviews}</strong><span>Genuine customer reviews</span></button>
               </div>
 
@@ -760,10 +760,10 @@ export default function AdminPage() {
           {/* ── Reviews ──────────────────────────────────────────── */}
           {tab === 'reviews' && (
             <section className="panel" data-reveal>
-              <div className="panel-head"><div><h2>Reviews</h2><p>Demo reviews exist only on sample listings. Genuine reviews come from customers who collected an order. Deleting a genuine review lets that customer review the item again.</p></div></div>
+              <div className="panel-head"><div><h2>Reviews</h2><p>Reviews on sample listings stay with those listings. Genuine reviews come from customers who collected an order. Deleting a genuine review lets that customer review the item again.</p></div></div>
               <div className="table-toolbar">
                 <div className="chip-row flush">
-                  {[['all', `All (${reviews.length})`], ['demo', `Demo (${reviews.filter((r) => r.is_demo).length})`], ['real', `Genuine (${reviews.filter((r) => !r.is_demo).length})`]].map(([val, label]) => (
+                  {[['all', `All (${reviews.length})`], ['demo', `On samples (${reviews.filter((r) => r.is_demo).length})`], ['real', `Genuine (${reviews.filter((r) => !r.is_demo).length})`]].map(([val, label]) => (
                     <button key={val} type="button" className={`chip${reviewFilter === val ? ' on' : ''}`} onClick={() => setReviewFilter(val)}>{label}</button>
                   ))}
                 </div>
@@ -780,14 +780,14 @@ export default function AdminPage() {
                           <span>{r.author_name} · {formatDate(r.created_at)}</span>
                         </div>
                         <div className="admin-review-tags">
-                          {r.is_demo ? <span className="demo-tag">Demo review</span> : <span className="prod-pill prod-live">Genuine customer</span>}
+                          {r.is_demo ? <span className="demo-tag">Sample listing</span> : <span className="prod-pill prod-live">Genuine customer</span>}
                           <span className="rating-badge">{r.rating} out of 5</span>
                         </div>
                       </div>
                       <p>{r.body}</p>
                       {r.photos?.length > 0 && <div className="review-photos">{r.photos.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="Review photo" /></a>)}</div>}
                       <div className="admin-review-foot">
-                        <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `review-${r.id}`} onClick={() => { if (window.confirm(r.is_demo ? 'Delete this demo review?' : 'Delete this customer review? The customer will be able to submit a new one.')) deleteRow(`/api/admin/reviews/${r.id}`, 'Review deleted.', `review-${r.id}`); }}><Trash2 size={14} /> Delete review</button>
+                        <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `review-${r.id}`} onClick={() => { if (window.confirm(r.is_demo ? 'Delete this review? It is on a sample listing.' : 'Delete this customer review? The customer will be able to submit a new one.')) deleteRow(`/api/admin/reviews/${r.id}`, 'Review deleted.', `review-${r.id}`); }}><Trash2 size={14} /> Delete review</button>
                       </div>
                     </article>
                   ))}
@@ -825,24 +825,24 @@ export default function AdminPage() {
             </section>
           )}
 
-          {/* ── Demo data and keys ───────────────────────────────── */}
+          {/* ── Sample data and keys ─────────────────────────────── */}
           {tab === 'settings' && (
             <>
               <div className="dash-two-col">
                 <section className="panel" data-reveal>
-                  <div className="panel-head"><div><h2>Demo data</h2><p>Sample listings and demo reviews are for previewing the design. They are never shown as real customer testimonials.</p></div></div>
+                  <div className="panel-head"><div><h2>Sample data</h2><p>Sample listings let you preview the shop. Each one comes with its own reviews. Delete them before you open the shop for real sales.</p></div></div>
                   <div className="demo-counts">
                     <div><strong>{products.filter((p) => p.is_sample).length}</strong><span>Sample listings</span></div>
-                    <div><strong>{reviews.filter((r) => r.is_demo).length}</strong><span>Demo reviews</span></div>
+                    <div><strong>{reviews.filter((r) => r.is_demo).length}</strong><span>Reviews on samples</span></div>
                     <div><strong>{products.filter((p) => !p.is_sample).length}</strong><span>Live listings kept</span></div>
                   </div>
                   <ul className="plain-list">
-                    <li>Deleting removes every product marked Sample and all demo reviews attached to them.</li>
+                    <li>Deleting removes every product marked Sample and all reviews attached to them.</li>
                     <li>Live products, genuine customer reviews, accounts, vouchers, banners, orders and pickup points stay.</li>
-                    <li>You can also replace one sample at a time: edit it, untick “Sample listing”, add real stock and save. Its demo reviews are deleted at that moment.</li>
+                    <li>You can also replace one sample at a time: edit it, untick “Sample listing”, add real stock and save. Its reviews are deleted at that moment.</li>
                   </ul>
                   <button type="button" className="btn btn-danger btn-lg" disabled={busyId === 'demo' || products.filter((p) => p.is_sample).length === 0} onClick={deleteDemo}>
-                    {busyId === 'demo' ? <Spinner size={16} /> : <Trash2 size={17} />} Delete all demo data
+                    {busyId === 'demo' ? <Spinner size={16} /> : <Trash2 size={17} />} Delete all sample data
                   </button>
                 </section>
 

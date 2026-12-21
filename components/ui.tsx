@@ -177,7 +177,7 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
         </AppLink>
         {product.is_sample ? (
           <div className="pc-rating">
-            {Number(product.rating || 0).toFixed(1)} · {product.review_count || 0} demo {product.review_count === 1 ? 'review' : 'reviews'}
+            {Number(product.rating || 0).toFixed(1)} · {product.review_count || 0} {product.review_count === 1 ? 'review' : 'reviews'}
           </div>
         ) : (product.review_count || 0) > 0 ? (
           <div className="pc-rating">

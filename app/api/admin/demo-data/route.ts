@@ -18,6 +18,6 @@ export async function DELETE() {
     return NextResponse.json({ ok: true, removedProducts: result.removedProducts, removedReviews: result.removedReviews });
   } catch (error) {
     console.error('demo delete error', error);
-    return jsonError('We could not delete the demo data.', 500);
+    return jsonError('We could not delete the sample data.', 500);
   }
 }
