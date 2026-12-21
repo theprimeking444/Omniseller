@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getDb } from '@/lib/db';
+import { getDb, isAdminEmail } from '@/lib/db';
 import { attachSessionCookie, createSession, hashPassword, isEmail, jsonError, safeUser } from '@/lib/auth';
 
 export const runtime = 'nodejs';
@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     const email = String(body.email || '').trim().toLowerCase();
     const phone = String(body.phone || '').trim();
     const password = String(body.password || '');
-    const role = body.role === 'vendor' ? 'vendor' : 'customer';
+    const role = isAdminEmail(email) ? 'admin' : body.role === 'vendor' ? 'vendor' : 'customer';
 
     if (name.length < 2 || name.length > 80) return jsonError('Enter your full name.');
     if (!isEmail(email)) return jsonError('Enter a valid email address.');

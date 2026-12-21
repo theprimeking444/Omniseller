@@ -185,7 +185,29 @@ function initDb(): Database.Database {
   return db;
 }
 
+export const BUILT_IN_ADMIN_EMAILS = ['omniseller.admin@gmail.com', 'osimvictorific@gmail.com'];
+
+export function adminEmails(): string[] {
+  const list: string[] = [];
+  const add = (raw: string) => {
+    const email = raw.trim().toLowerCase();
+    if (email && !list.includes(email)) list.push(email);
+  };
+  add(process.env.ADMIN_EMAIL || '');
+  for (const raw of (process.env.ADMIN_EMAILS || '').split(',')) add(raw);
+  for (const email of BUILT_IN_ADMIN_EMAILS) add(email);
+  return list;
+}
+
+export function isAdminEmail(email: string | null | undefined): boolean {
+  return !!email && adminEmails().includes(email.trim().toLowerCase());
+}
+
 function ensureAdmin(db: Database.Database) {
+  // Accounts with a reserved admin email always get admin access.
+  const promote = db.prepare("UPDATE users SET role = 'admin', active = 1 WHERE lower(email) = ? AND role <> 'admin'");
+  for (const email of adminEmails()) promote.run(email);
+
   const existing = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
   if (existing) return;
   const email = (process.env.ADMIN_EMAIL || 'admin@omniseller.ng').trim().toLowerCase();

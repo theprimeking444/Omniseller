@@ -28,6 +28,7 @@ Open http://localhost:3000.
 | --- | --- |
 | `NEXT_PUBLIC_APP_URL` | Public address of the app. Paystack sends payments back to this address. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account. It is created on first start only. Use 8+ characters. |
+| `ADMIN_EMAILS` | Optional comma-separated list of more admin emails. `omniseller.admin@gmail.com` and `osimvictorific@gmail.com` are always admin: an account with one of these emails becomes admin on sign-up, and an existing account with one of these emails is promoted on server start. |
 | `DATA_DIR` | Folder for the SQLite database and uploads. Default `./data`. |
 | `DATABASE_PATH` | Exact SQLite file path. Optional; overrides the file name inside `DATA_DIR`. |
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | Paystack keys. Leave empty to use marked test payments. |
@@ -75,5 +76,5 @@ https://your-app.up.railway.app/api/payments/webhook
 
 ## Admin and demo data
 
-- Sign in at `/login` with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then open `/admin`.
+- Sign in at `/login` with `ADMIN_EMAIL` and `ADMIN_PASSWORD` (or with `omniseller.admin@gmail.com` / `osimvictorific@gmail.com`), then open `/admin`.
 - Change your admin password in Account → Change password.

@@ -25,7 +25,7 @@ export const THEMES: {
   { id: 'school', name: 'Back to School', blurb: 'Campus-ready style and essentials', greeting: 'Campus season starts here', symbol: '✏️', accent: '#2C5FA8' },
   { id: 'independence', name: 'Independence Day', blurb: 'Green, white and Nigerian pride', greeting: 'Proudly Nigerian. Proudly yours.', symbol: '●', accent: '#0E7A45' },
   { id: 'blackfriday', name: 'Black Friday', blurb: 'Bold dark deals and bright prices', greeting: 'Black Friday. Bigger, bolder finds.', symbol: '⚡', accent: '#111111' },
-  { id: 'default', name: 'Default', blurb: 'Everyday Omniseller look', greeting: 'Good finds. Fair prices. One pickup.', symbol: '●', accent: '#C8561F' },
+  { id: 'default', name: 'Default', blurb: 'Everyday Omniseller look', greeting: 'Good finds. Fair prices. One pickup.', symbol: '●', accent: '#BE5210' },
 ];
 
 export const THEME_IDS = THEMES.map((t) => t.id);
