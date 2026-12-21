@@ -488,7 +488,7 @@ export function HelpPage() {
 
   const faqs: { q: string; a: string }[] = useMemo(() => [
     { q: 'How do I place an order?', a: 'Browse or search for an item, choose any size or colour, and add it to your cart. When you are ready, go to checkout, choose a pickup point and pay. We only ask you to sign in at checkout.' },
-    { q: 'Why can’t I buy some items?', a: 'Items marked “Sample” are there to show how the store looks. They are not for sale until Omniseller replaces them with real stock. Live items have an “Add to cart” button.' },
+    { q: 'Why does an item say “Sold out”?', a: 'It means the item has no stock left for now. You can save it to your wishlist and check again later.' },
     { q: 'How do payments work?', a: config.paystackEnabled ? 'Payments are handled by Paystack. You can pay by card, bank transfer or USSD on their secure page. Your order is confirmed after Paystack tells us the payment went through.' : 'Paystack is not connected to this copy yet, so checkout currently uses a clearly marked test payment. No real money is charged. Once PAYSTACK_SECRET_KEY is added, live Paystack payments switch on automatically.' },
     { q: 'When will my order be ready?', a: 'We update your order in three steps: Placed, Confirmed and Ready for pickup. Follow it under Orders. When it is ready, the status changes and your collection code appears on the order page.' },
     { q: 'How do I collect my order?', a: 'Go to the pickup point you chose during opening hours. Show your 6-digit order code to the pickup staff, collect your item, then enter the same code under Orders to confirm collection. Confirming collection unlocks reviews for the items you received.' },

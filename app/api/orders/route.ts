@@ -89,7 +89,6 @@ export async function POST(request: Request) {
       const product = db.prepare('SELECT * FROM products WHERE id = ?').get(productId) as Record<string, unknown> | undefined;
       if (!product) return jsonError('One of the items in your cart is no longer available.');
       if (product.status !== 'approved') return jsonError(`“${product.title}” is not available right now.`);
-      if (Number(product.is_sample) === 1) return jsonError(`“${product.title}” is a sample listing and cannot be ordered.`);
       const sizes = JSON.parse(String(product.sizes || '[]')) as string[];
       const colors = JSON.parse(String(product.colors || '[]')) as string[];
       const size = raw.size ? String(raw.size) : null;
@@ -118,7 +117,7 @@ export async function POST(request: Request) {
     // Reserve stock and create the order atomically.
     const orderId = db.transaction(() => {
       for (const line of lines) {
-        const info = db.prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ? AND is_sample = 0 AND status = 'approved'").run(line.qty, Number(line.product.id), line.qty);
+        const info = db.prepare("UPDATE products SET stock = stock - ? WHERE id = ? AND stock >= ? AND status = 'approved'").run(line.qty, Number(line.product.id), line.qty);
         if (info.changes !== 1) throw new Error(`STOCK:${String(line.product.title)}`);
       }
 

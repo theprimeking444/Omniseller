@@ -14,8 +14,8 @@ import type { Banner, Category, Order, PickupPoint, Product, Review, Voucher } f
 
 type Stats = {
   sales: number; testSales: number; paidOrders: number; totalOrders: number; pendingOrders: number; readyOrders: number;
-  customers: number; vendors: number; liveProducts: number; sampleProducts: number; pendingProducts: number; lowStock: number;
-  demoReviews: number; realReviews: number;
+  customers: number; vendors: number; liveProducts: number; totalProducts: number; pendingProducts: number; lowStock: number;
+  totalReviews: number;
   salesByDay: { date: string; label: string; sales: number; orders: number }[];
   ordersByStatus: { status: string; n: number }[];
   topProducts: { title: string; qty: number; revenue: number }[];
@@ -23,7 +23,7 @@ type Stats = {
 };
 type AdminCustomer = { id: number; name: string; email: string; phone: string | null; picture: string | null; active: number; created_at: string; order_count: number; spend: number; last_order: string | null };
 type AdminVendor = { id: number; name: string; email: string; phone: string | null; active: number; created_at: string; product_count: number; pending_count: number; live_count: number; order_count: number; revenue: number };
-type AdminReview = Review & { product_title: string; product_slug: string; product_sample: number };
+type AdminReview = Review & { product_title: string; product_slug: string };
 
 type ModalState =
   | { type: 'product'; item: Product | null }
@@ -166,7 +166,6 @@ export default function AdminPage() {
   const [productFilter, setProductFilter] = useState('all');
   const [orderSearch, setOrderSearch] = useState('');
   const [orderFilter, setOrderFilter] = useState('all');
-  const [reviewFilter, setReviewFilter] = useState('all');
   const [busyId, setBusyId] = useState('');
   const [themeBusy, setThemeBusy] = useState('');
 
@@ -317,31 +316,10 @@ export default function AdminPage() {
     }
   }
 
-  async function deleteDemo() {
-    if (!window.confirm('Delete all sample data? This permanently removes every Sample listing and its reviews. Live products, genuine customer reviews, accounts and orders are not touched.')) return;
-    setBusyId('demo');
-    try {
-      const res = await fetch('/api/admin/demo-data', { method: 'DELETE' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast(data.error || 'We could not delete the sample data.', 'error');
-        return;
-      }
-      toast(`Removed ${data.removedProducts} sample products and ${data.removedReviews} reviews.`);
-      await refreshCategories();
-      await afterChange();
-    } catch {
-      toast('We could not reach the server.', 'error');
-    } finally {
-      setBusyId('');
-    }
-  }
-
   const filteredProducts = useMemo(() => {
     const q = productSearch.trim().toLowerCase();
     return products.filter((p) => {
-      if (productFilter === 'live' && p.is_sample) return false;
-      if (productFilter === 'sample' && !p.is_sample) return false;
+      if (productFilter === 'approved' && p.status !== 'approved') return false;
       if (productFilter === 'pending' && p.status !== 'pending') return false;
       if (productFilter === 'rejected' && p.status !== 'rejected') return false;
       if (q && !`${p.title} ${p.category_name || ''} ${p.vendor_name || ''}`.toLowerCase().includes(q)) return false;
@@ -357,10 +335,6 @@ export default function AdminPage() {
       return true;
     });
   }, [orders, orderSearch, orderFilter]);
-
-  const filteredReviews = useMemo(() => {
-    return reviews.filter((r) => (reviewFilter === 'demo' ? r.is_demo : reviewFilter === 'real' ? !r.is_demo : true));
-  }, [reviews, reviewFilter]);
 
   if (!authReady) return <div className="container page-pad"><div className="sk sk-line" style={{ width: '100%', height: 260 }} /></div>;
 
@@ -428,14 +402,14 @@ export default function AdminPage() {
                 <div className="stat-card"><span className="stat-icon orange"><ReceiptText size={20} /></span><div><small>Total sales</small><strong>{naira(stats.sales)}</strong><em>{stats.paidOrders} paid {stats.paidOrders === 1 ? 'order' : 'orders'}{stats.testSales > 0 ? ` · includes ${naira(stats.testSales)} test payments` : ''}</em></div></div>
                 <div className="stat-card"><span className="stat-icon gold"><Clock size={20} /></span><div><small>Orders to watch</small><strong>{stats.pendingOrders + stats.readyOrders}</strong><em>{stats.pendingOrders} new · {stats.readyOrders} ready for pickup</em></div></div>
                 <div className="stat-card"><span className="stat-icon green"><Users size={20} /></span><div><small>Customers</small><strong>{stats.customers}</strong><em>{stats.vendors} vendor {stats.vendors === 1 ? 'account' : 'accounts'}</em></div></div>
-                <div className="stat-card"><span className="stat-icon dark"><Boxes size={20} /></span><div><small>Live products</small><strong>{stats.liveProducts}</strong><em>{stats.pendingProducts} pending · {stats.sampleProducts} sample</em></div></div>
+                <div className="stat-card"><span className="stat-icon dark"><Boxes size={20} /></span><div><small>Products</small><strong>{stats.totalProducts}</strong><em>{stats.pendingProducts} pending · {stats.lowStock} low stock</em></div></div>
               </div>
 
               <div className="overview-mini">
                 <button type="button" onClick={() => { setTab('products'); setProductFilter('pending'); }}><strong>{stats.pendingProducts}</strong><span>Listings waiting for approval</span></button>
-                <button type="button" onClick={() => { setTab('products'); setProductFilter('live'); }}><strong>{stats.lowStock}</strong><span>Live items with 3 or fewer in stock</span></button>
-                <button type="button" onClick={() => { setTab('reviews'); setReviewFilter('demo'); }}><strong>{stats.demoReviews}</strong><span>Reviews on sample listings</span></button>
-                <button type="button" onClick={() => { setTab('reviews'); setReviewFilter('real'); }}><strong>{stats.realReviews}</strong><span>Genuine customer reviews</span></button>
+                <button type="button" onClick={() => { setTab('products'); setProductFilter('approved'); }}><strong>{stats.lowStock}</strong><span>Products with 3 or fewer in stock</span></button>
+                <button type="button" onClick={() => { setTab('reviews'); }}><strong>{stats.totalReviews}</strong><span>Product reviews</span></button>
+                <button type="button" onClick={() => { setTab('orders'); }}><strong>{stats.readyOrders}</strong><span>Orders ready for pickup</span></button>
               </div>
 
               <div className="dash-two-col">
@@ -454,7 +428,7 @@ export default function AdminPage() {
                 <section className="panel" data-reveal>
                   <div className="panel-head"><h2>Top products by sales</h2></div>
                   {stats.topProducts.length === 0 ? (
-                    <p className="muted">No paid orders yet. Once customers order live items, your best sellers will appear here.</p>
+                    <p className="muted">No paid orders yet. Once customers place orders, your best sellers will appear here.</p>
                   ) : (
                     <div className="top-list">
                       {stats.topProducts.map((t, i) => (
@@ -471,7 +445,7 @@ export default function AdminPage() {
               <section className="panel" data-reveal>
                 <div className="panel-head"><div><h2>Recent orders</h2></div><button type="button" className="text-link plain" onClick={() => setTab('orders')}>Manage all orders <ArrowRight size={15} /></button></div>
                 {stats.recentOrders.length === 0 ? (
-                  <p className="muted">No orders yet. Live products can be ordered, while sample listings stay unorderable.</p>
+                  <p className="muted">No orders yet. New orders will appear here.</p>
                 ) : (
                   <div className="recent-orders">
                     {stats.recentOrders.map((o) => (
@@ -493,15 +467,14 @@ export default function AdminPage() {
           {tab === 'products' && (
             <section className="panel" data-reveal>
               <div className="panel-head">
-                <div><h2>Products</h2><p>Edit prices, stock and flags. Replace a sample by unticking “Sample listing” and adding real stock.</p></div>
+                <div><h2>Products</h2><p>Edit prices, stock and flags. Changes are live in the store as soon as you save.</p></div>
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'product', item: null })}><Plus size={16} /> Add product</button>
               </div>
               <div className="table-toolbar">
                 <div className="input-icon"><Search size={16} /><input value={productSearch} onChange={(e) => setProductSearch(e.target.value)} placeholder="Search products, category or vendor" aria-label="Search products" /></div>
                 <select value={productFilter} onChange={(e) => setProductFilter(e.target.value)} aria-label="Filter products">
                   <option value="all">All listings ({products.length})</option>
-                  <option value="live">Live only ({products.filter((p) => !p.is_sample).length})</option>
-                  <option value="sample">Sample only ({products.filter((p) => p.is_sample).length})</option>
+                  <option value="approved">Approved ({products.filter((p) => p.status === 'approved').length})</option>
                   <option value="pending">Pending approval ({products.filter((p) => p.status === 'pending').length})</option>
                   <option value="rejected">Rejected ({products.filter((p) => p.status === 'rejected').length})</option>
                 </select>
@@ -511,7 +484,7 @@ export default function AdminPage() {
               ) : (
                 <div className="table-wrap">
                   <table className="data-table">
-                    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody>
                       {filteredProducts.map((p) => (
                         <tr key={p.id}>
@@ -532,8 +505,7 @@ export default function AdminPage() {
                           </td>
                           <td>{p.category_name}</td>
                           <td>{naira(p.price)}</td>
-                          <td>{p.is_sample ? '—' : p.stock}</td>
-                          <td>{p.is_sample ? <span className="prod-pill prod-pending">Sample</span> : <span className="prod-pill prod-live">Live</span>}</td>
+                          <td>{p.stock}</td>
                           <td>
                             <span className={`prod-pill ${p.status === 'approved' ? 'prod-live' : p.status === 'pending' ? 'prod-pending' : 'prod-rejected'}`}>{p.status === 'approved' ? 'Approved' : p.status === 'pending' ? 'Pending' : 'Rejected'}</span>
                             {p.status === 'rejected' && p.reject_reason && <small className="reject-reason">{p.reject_reason}</small>}
@@ -760,19 +732,12 @@ export default function AdminPage() {
           {/* ── Reviews ──────────────────────────────────────────── */}
           {tab === 'reviews' && (
             <section className="panel" data-reveal>
-              <div className="panel-head"><div><h2>Reviews</h2><p>Reviews on sample listings stay with those listings. Genuine reviews come from customers who collected an order. Deleting a genuine review lets that customer review the item again.</p></div></div>
-              <div className="table-toolbar">
-                <div className="chip-row flush">
-                  {[['all', `All (${reviews.length})`], ['demo', `On samples (${reviews.filter((r) => r.is_demo).length})`], ['real', `Genuine (${reviews.filter((r) => !r.is_demo).length})`]].map(([val, label]) => (
-                    <button key={val} type="button" className={`chip${reviewFilter === val ? ' on' : ''}`} onClick={() => setReviewFilter(val)}>{label}</button>
-                  ))}
-                </div>
-              </div>
-              {filteredReviews.length === 0 ? (
-                <div className="table-empty">No reviews in this view.</div>
+              <div className="panel-head"><div><h2>Reviews</h2><p>Customer reviews across all products. Deleting a review removes it from the product page and lets that customer review the item again.</p></div></div>
+              {reviews.length === 0 ? (
+                <div className="table-empty">No reviews yet.</div>
               ) : (
                 <div className="admin-review-list">
-                  {filteredReviews.map((r) => (
+                  {reviews.map((r) => (
                     <article key={r.id} className="admin-review-card">
                       <div className="admin-review-head">
                         <div>
@@ -780,14 +745,13 @@ export default function AdminPage() {
                           <span>{r.author_name} · {formatDate(r.created_at)}</span>
                         </div>
                         <div className="admin-review-tags">
-                          {r.is_demo ? <span className="demo-tag">Sample listing</span> : <span className="prod-pill prod-live">Genuine customer</span>}
                           <span className="rating-badge">{r.rating} out of 5</span>
                         </div>
                       </div>
                       <p>{r.body}</p>
                       {r.photos?.length > 0 && <div className="review-photos">{r.photos.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="Review photo" /></a>)}</div>}
                       <div className="admin-review-foot">
-                        <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `review-${r.id}`} onClick={() => { if (window.confirm(r.is_demo ? 'Delete this review? It is on a sample listing.' : 'Delete this customer review? The customer will be able to submit a new one.')) deleteRow(`/api/admin/reviews/${r.id}`, 'Review deleted.', `review-${r.id}`); }}><Trash2 size={14} /> Delete review</button>
+                        <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `review-${r.id}`} onClick={() => { if (window.confirm('Delete this review? It will be removed from the product page and the customer can submit a new one.')) deleteRow(`/api/admin/reviews/${r.id}`, 'Review deleted.', `review-${r.id}`); }}><Trash2 size={14} /> Delete review</button>
                       </div>
                     </article>
                   ))}
@@ -825,27 +789,8 @@ export default function AdminPage() {
             </section>
           )}
 
-          {/* ── Sample data and keys ─────────────────────────────── */}
+          {/* ── Connections and keys ─────────────────────────────── */}
           {tab === 'settings' && (
-            <>
-              <div className="dash-two-col">
-                <section className="panel" data-reveal>
-                  <div className="panel-head"><div><h2>Sample data</h2><p>Sample listings let you preview the shop. Each one comes with its own reviews. Delete them before you open the shop for real sales.</p></div></div>
-                  <div className="demo-counts">
-                    <div><strong>{products.filter((p) => p.is_sample).length}</strong><span>Sample listings</span></div>
-                    <div><strong>{reviews.filter((r) => r.is_demo).length}</strong><span>Reviews on samples</span></div>
-                    <div><strong>{products.filter((p) => !p.is_sample).length}</strong><span>Live listings kept</span></div>
-                  </div>
-                  <ul className="plain-list">
-                    <li>Deleting removes every product marked Sample and all reviews attached to them.</li>
-                    <li>Live products, genuine customer reviews, accounts, vouchers, banners, orders and pickup points stay.</li>
-                    <li>You can also replace one sample at a time: edit it, untick “Sample listing”, add real stock and save. Its reviews are deleted at that moment.</li>
-                  </ul>
-                  <button type="button" className="btn btn-danger btn-lg" disabled={busyId === 'demo' || products.filter((p) => p.is_sample).length === 0} onClick={deleteDemo}>
-                    {busyId === 'demo' ? <Spinner size={16} /> : <Trash2 size={17} />} Delete all sample data
-                  </button>
-                </section>
-
                 <section className="panel" data-reveal>
                   <div className="panel-head"><div><h2>Connections &amp; keys</h2><p>Secrets live in your server environment file and are never shown in this dashboard or sent to the browser.</p></div></div>
                   <div className="conn-row">
@@ -866,8 +811,6 @@ export default function AdminPage() {
                   </div>
                   <Alert tone="info">Admin passwords are not hard-coded. The first admin is created from <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in your environment file, and you can change your password from Account → Change password.</Alert>
                 </section>
-              </div>
-            </>
           )}
         </div>
       )}

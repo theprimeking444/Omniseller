@@ -85,7 +85,7 @@ export default function CheckoutPage() {
   const lines = cart.map((item) => {
     const p = live[item.productId];
     const price = p ? p.price : item.price;
-    const unavailable = liveChecked && (!p || p.is_sample === 1 || p.stock < item.qty);
+    const unavailable = liveChecked && (!p || p.stock < item.qty);
     return { item, price, unavailable, image: p?.images?.[0] || item.image, title: p?.title || item.title };
   });
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.item.qty, 0);

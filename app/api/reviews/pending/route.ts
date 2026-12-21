@@ -16,7 +16,7 @@ export async function GET() {
        FROM order_items oi
        JOIN orders o ON o.id = oi.order_id
        JOIN products p ON p.id = oi.product_id
-       WHERE o.user_id = ? AND o.status = 'Collected' AND oi.reviewed = 0 AND p.is_sample = 0
+       WHERE o.user_id = ? AND o.status = 'Collected' AND oi.reviewed = 0
        ORDER BY o.updated_at DESC, oi.id DESC`,
     )
     .all(user.id) as Record<string, unknown>[];

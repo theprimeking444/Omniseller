@@ -310,8 +310,8 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 /* ── Footer ───────────────────────────────────────────────────────────── */
 .site-footer { background: #15120f; color: #d7cfc5; margin-top: 50px; padding-top: 44px; position: relative; z-index: 5; }
 .footer-grid { display: grid; grid-template-columns: 1.5fr 1fr 1fr 1.3fr; gap: 32px; padding-bottom: 32px; }
-.footer-logo { display: block; width: 156px; height: 58px; overflow: hidden; background: #F2EFE9; border-radius: 12px; padding: 0 8px; }
-.footer-logo img { width: 140px; height: auto; display: block; margin-top: -8px; }
+.footer-logo { display: block; width: 132px; height: auto; overflow: visible; background: transparent; border-radius: 0; padding: 0; }
+.footer-logo img { width: 132px; height: auto; display: block; margin-top: 0; }
 .footer-brand p { color: #a99f93; font-size: 13px; line-height: 1.65; margin: 12px 0 9px; max-width: 290px; }
 .footer-note { font-size: 11.5px; color: #8f8579; }
 .site-footer h4 { font-size: 11.5px; text-transform: uppercase; letter-spacing: .12em; color: #fff; margin: 4px 0 14px; font-weight: 700; }
@@ -1546,8 +1546,8 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 
 .site-header { background: #fff; backdrop-filter: none; border-bottom: 1px solid var(--line); }
 .header-inner { height: 66px; gap: 14px; }
-.brand-logo { width: 126px; height: 48px; border-radius: 8px; background: #F2EFE9; display: inline-flex; align-items: flex-start; justify-content: center; padding: 0 8px; }
-.brand-logo img { width: 108px; height: auto; margin-top: 0; }
+.brand-logo { width: 96px; height: 46px; border-radius: 0; background: transparent; display: inline-flex; align-items: center; justify-content: flex-start; padding: 0; overflow: visible; }
+.brand-logo img { width: 96px; height: auto; margin-top: 0; }
 .header-search { flex: 1 1 320px; max-width: 560px; margin-left: 4px; background: #F5F3EF; border: 1px solid var(--line); border-radius: 999px; padding: 4px 5px 4px 14px; gap: 8px; color: var(--muted); }
 .header-search:focus-within { border-color: var(--orange); box-shadow: 0 0 0 2px rgba(146, 50, 0, .14); background: #fff; }
 .header-search input { font-size: 14px; padding: 8px 0; }
@@ -1713,8 +1713,8 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 @media (max-width: 680px) {
   .container { width: calc(100% - 24px); }
   .strip-inner { min-height: 28px; font-size: 10.5px; justify-content: center; }
-  .brand-logo { width: 116px; height: 44px; padding: 0 8px; }
-  .brand-logo img { width: 100px; }
+  .brand-logo { width: 88px; height: 42px; padding: 0; }
+  .brand-logo img { width: 88px; }
   .header-pill { width: 38px; height: 38px; padding: 0; justify-content: center; background: #F5F3EF; flex: none; }
   .header-pill .pill-label { display: none; }
   .header-pill .avatar { width: 26px !important; height: 26px !important; }

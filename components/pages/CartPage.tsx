@@ -45,7 +45,7 @@ export default function CartPage() {
     const p = live[item.productId];
     const price = p ? p.price : item.price;
     const stock = p ? p.stock : item.stock;
-    const unavailable = checked && (!p || p.is_sample === 1 || p.stock <= 0);
+    const unavailable = checked && (!p || p.stock <= 0);
     const tooMany = checked && !!p && !unavailable && item.qty > p.stock;
     return { item, price, stock, unavailable, tooMany, image: p?.images?.[0] || item.image, slug: p?.slug || item.slug, title: p?.title || item.title };
   });

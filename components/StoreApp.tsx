@@ -175,7 +175,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
               size: i.size ? String(i.size) : null,
               color: i.color ? String(i.color) : null,
               stock: Number(i.stock) || 0,
-              isSample: Number(i.isSample) || 0,
             })),
         );
       }
@@ -249,10 +248,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
 
   const addToCart = useCallback(
     (product: Product, opts?: { qty?: number; size?: string | null; color?: string | null }, event?: { clientX: number; clientY: number }) => {
-      if (product.is_sample) {
-        toast('This is a sample listing. It can be ordered once real stock is added.', 'error');
-        return;
-      }
       if (product.stock <= 0) {
         toast('This item is sold out.', 'error');
         return;
@@ -281,7 +276,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
             size,
             color,
             stock: product.stock,
-            isSample: product.is_sample,
           },
         ]);
       }
@@ -623,7 +617,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
           </div>
           <div className="container footer-bottom">
             <span>© {new Date().getFullYear()} Omniseller. All rights reserved.</span>
-            <span>Sample listings are marked “Sample” and are not for sale.</span>
+            <span>Pickup at UNIPORT and CHOBA.</span>
           </div>
         </footer>
 

@@ -30,8 +30,8 @@ export async function GET(_request: Request, ctx: Ctx) {
     const product = hydrateProduct(fullRow);
     const reviews = (
       db
-        .prepare('SELECT * FROM reviews WHERE product_id = ? AND is_demo = ? ORDER BY created_at DESC, id DESC LIMIT 60')
-        .all(product.id, product.is_sample) as Record<string, unknown>[]
+        .prepare('SELECT * FROM reviews WHERE product_id = ? ORDER BY created_at DESC, id DESC LIMIT 60')
+        .all(product.id) as Record<string, unknown>[]
     ).map(hydrateReview);
 
     const related = (
@@ -66,11 +66,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     if (parsed.error || !parsed.data) return jsonError(parsed.error || 'Check the product details.');
     const data = parsed.data;
 
-    const wasSample = Number(existing.is_sample) === 1;
-    if (isAdmin && wasSample && data.is_sample === 0 && data.stock < 1) {
-      return jsonError('Add real stock before replacing a sample listing with a live product.');
-    }
-    const stock = data.is_sample ? 0 : data.stock;
+    const stock = data.stock;
 
     let status = String(existing.status);
     let rejectReason = existing.reject_reason ? String(existing.reject_reason) : null;
@@ -87,36 +83,28 @@ export async function PATCH(request: Request, ctx: Ctx) {
     }
 
     const db = getDb();
-    const tx = db.transaction(() => {
-      db.prepare(
-        `UPDATE products SET title = ?, description = ?, category_id = ?, price = ?, compare_at_price = ?, was_price_confirmed = ?, stock = ?,
-          sizes = ?, colors = ?, images = ?, is_sample = ?, status = ?, reject_reason = ?, is_flash = ?, is_top = ?, is_new = ?, updated_at = datetime('now')
-         WHERE id = ?`,
-      ).run(
-        data.title,
-        data.description,
-        data.category_id,
-        data.price,
-        data.compare_at_price,
-        data.was_price_confirmed,
-        stock,
-        JSON.stringify(data.sizes),
-        JSON.stringify(data.colors),
-        JSON.stringify(data.images),
-        data.is_sample,
-        status,
-        rejectReason,
-        data.is_flash,
-        data.is_top,
-        data.is_new,
-        ex.id,
-      );
-      // Demo reviews belong only to sample listings. Never carry them into live stock.
-      if (wasSample && data.is_sample === 0) {
-        db.prepare('DELETE FROM reviews WHERE product_id = ? AND is_demo = 1').run(ex.id);
-      }
-    });
-    tx();
+    db.prepare(
+      `UPDATE products SET title = ?, description = ?, category_id = ?, price = ?, compare_at_price = ?, was_price_confirmed = ?, stock = ?,
+        sizes = ?, colors = ?, images = ?, status = ?, reject_reason = ?, is_flash = ?, is_top = ?, is_new = ?, updated_at = datetime('now')
+       WHERE id = ?`,
+    ).run(
+      data.title,
+      data.description,
+      data.category_id,
+      data.price,
+      data.compare_at_price,
+      data.was_price_confirmed,
+      stock,
+      JSON.stringify(data.sizes),
+      JSON.stringify(data.colors),
+      JSON.stringify(data.images),
+      status,
+      rejectReason,
+      data.is_flash,
+      data.is_top,
+      data.is_new,
+      ex.id,
+    );
 
     const row = db.prepare(`${PRODUCT_SELECT} WHERE p.id = ?`).get(ex.id) as Record<string, unknown>;
     return NextResponse.json({ product: hydrateProduct(row), pending: status === 'pending' });

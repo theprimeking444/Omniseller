@@ -12,7 +12,6 @@ export type ProductFields = {
   sizes: string[];
   colors: string[];
   images: string[];
-  is_sample: number;
   is_flash: number;
   is_top: number;
   is_new: number;
@@ -74,8 +73,6 @@ export function parseProductInput(
     compareFinal = null;
   }
 
-  const existingSample = ex ? Number(ex.is_sample) : 0;
-  const is_sample = opts.isAdmin ? flag(prev('is_sample', existingSample), 0) : existingSample;
   const is_flash = opts.isAdmin ? flag(prev('is_flash', 0), 0) : ex ? Number(ex.is_flash) : 0;
   const is_top = opts.isAdmin ? flag(prev('is_top', 0), 0) : ex ? Number(ex.is_top) : 0;
   const is_new = opts.isAdmin ? flag(prev('is_new', 1), 1) : ex ? Number(ex.is_new) : 1;
@@ -92,7 +89,6 @@ export function parseProductInput(
       sizes,
       colors,
       images,
-      is_sample,
       is_flash,
       is_top,
       is_new,

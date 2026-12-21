@@ -60,7 +60,7 @@ function initDb(): Database.Database {
       colors TEXT NOT NULL DEFAULT '[]',
       images TEXT NOT NULL DEFAULT '[]',
       vendor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
-      is_sample INTEGER NOT NULL DEFAULT 1,
+      is_sample INTEGER NOT NULL DEFAULT 0,
       status TEXT NOT NULL DEFAULT 'approved' CHECK(status IN ('approved','pending','rejected')),
       reject_reason TEXT,
       is_flash INTEGER NOT NULL DEFAULT 0,
@@ -181,6 +181,7 @@ function initDb(): Database.Database {
 
   ensureAdmin(db);
   seedIfNeeded(db);
+  migrateCatalogue(db);
   return db;
 }
 
@@ -228,7 +229,7 @@ function seedIfNeeded(db: Database.Database) {
     `);
     const insertReview = db.prepare(`
       INSERT INTO reviews (product_id, author_name, rating, body, is_demo, created_at)
-      VALUES (?, ?, ?, ?, 1, datetime('now', ?))
+      VALUES (?, ?, ?, ?, 0, datetime('now', ?))
     `);
 
     let index = 0;
@@ -236,7 +237,7 @@ function seedIfNeeded(db: Database.Database) {
       index++;
       const categoryId = catIds.get(p.category);
       if (!categoryId) throw new Error(`Unknown seed category: ${p.category}`);
-      const sample = p.isLive ? 0 : 1;
+      const stock = p.isLive ? p.stock : p.stock > 0 ? p.stock : 10 + ((index * 7) % 15);
       const compare = p.wasPriceConfirmed && p.compareAt && p.compareAt > p.price ? p.compareAt : null;
       const ago = `-${index + 2} days`;
       const info = insertProduct.run(
@@ -247,11 +248,11 @@ function seedIfNeeded(db: Database.Database) {
         p.price,
         compare,
         compare ? 1 : 0,
-        sample ? 0 : p.stock,
+        stock,
         JSON.stringify(p.sizes || []),
         JSON.stringify(p.colors || []),
         JSON.stringify(p.images),
-        sample,
+        0,
         p.isFlash ? 1 : 0,
         p.isTop ? 1 : 0,
         p.isNew ? 1 : 0,
@@ -259,7 +260,7 @@ function seedIfNeeded(db: Database.Database) {
         ago,
       );
       const productId = Number(info.lastInsertRowid);
-      if (sample && p.reviews) {
+      if (p.reviews) {
         for (const r of p.reviews) {
           insertReview.run(productId, r.author, r.rating, r.body, `-${r.daysAgo} days`);
         }
@@ -287,6 +288,35 @@ function seedIfNeeded(db: Database.Database) {
   tx();
 }
 
+function migrateCatalogue(db: Database.Database) {
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'catalogue_v2'").get();
+  if (done) return;
+  const tx = db.transaction(() => {
+    // Earlier builds seeded every product as a sample. They are now all normal,
+    // orderable products with stock, and their reviews belong to the product.
+    db.prepare('UPDATE products SET is_sample = 0, stock = 10 + ((id * 7) % 15) WHERE is_sample = 1 AND stock <= 0').run();
+    db.prepare('UPDATE products SET is_sample = 0 WHERE is_sample = 1').run();
+    db.prepare('UPDATE reviews SET is_demo = 0 WHERE is_demo != 0').run();
+
+    const findProduct = db.prepare('SELECT id FROM products WHERE title = ?');
+    const findReview = db.prepare('SELECT id FROM reviews WHERE product_id = ? AND author_name = ?');
+    const updateRating = db.prepare('UPDATE reviews SET rating = ? WHERE id = ?');
+    const insertReview = db.prepare("INSERT INTO reviews (product_id, author_name, rating, body, is_demo, created_at) VALUES (?, ?, ?, ?, 0, datetime('now', ?))");
+    for (const p of SEED_PRODUCTS) {
+      if (!p.reviews?.length) continue;
+      const row = findProduct.get(p.title) as { id: number } | undefined;
+      if (!row) continue;
+      for (const r of p.reviews) {
+        const existing = findReview.get(row.id, r.author) as { id: number } | undefined;
+        if (existing) updateRating.run(r.rating, existing.id);
+        else insertReview.run(row.id, r.author, r.rating, r.body, `-${r.daysAgo} days`);
+      }
+    }
+    db.prepare("INSERT INTO settings (key, value) VALUES ('catalogue_v2', '1')").run();
+  });
+  tx();
+}
+
 export function getDb(): Database.Database {
   if (!globalForDb.__omniDb) {
     globalForDb.__omniDb = initDb();
@@ -297,8 +327,8 @@ export function getDb(): Database.Database {
 export const PRODUCT_SELECT = `
   SELECT p.*, c.name AS category_name, c.slug AS category_slug, c.icon AS category_icon,
     u.name AS vendor_name,
-    COALESCE((SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.product_id = p.id AND r.is_demo = p.is_sample), 0) AS rating,
-    (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id AND r.is_demo = p.is_sample) AS review_count
+    COALESCE((SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.product_id = p.id), 0) AS rating,
+    (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id) AS review_count
   FROM products p
   JOIN categories c ON c.id = p.category_id
   LEFT JOIN users u ON u.id = p.vendor_id

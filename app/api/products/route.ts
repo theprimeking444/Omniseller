@@ -66,12 +66,10 @@ export async function GET(request: Request) {
     if (p.get('top') === '1') where.push('p.is_top = 1');
     if (p.get('new') === '1') where.push('p.is_new = 1');
     if (p.get('in_stock') === '1') where.push('p.stock > 0');
-    if (p.get('sample') === '1') where.push('p.is_sample = 1');
-    if (p.get('live') === '1') where.push('p.is_sample = 0');
 
     const minRating = Number(p.get('rating'));
     if (Number.isFinite(minRating) && minRating > 0) {
-      where.push('COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.product_id = p.id AND r.is_demo = p.is_sample), 0) >= ?');
+      where.push('COALESCE((SELECT AVG(r.rating) FROM reviews r WHERE r.product_id = p.id), 0) >= ?');
       params.push(minRating);
     }
 
@@ -130,7 +128,6 @@ export async function POST(request: Request) {
     let n = 2;
     while (db.prepare('SELECT 1 FROM products WHERE slug = ?').get(slug)) slug = `${slugify(data.title)}-${n++}`;
 
-    const sample = isAdmin ? data.is_sample : 0;
     const status = isAdmin ? 'approved' : 'pending';
     const info = db
       .prepare(
@@ -145,12 +142,12 @@ export async function POST(request: Request) {
         data.price,
         data.compare_at_price,
         data.was_price_confirmed,
-        sample ? 0 : data.stock,
+        data.stock,
         JSON.stringify(data.sizes),
         JSON.stringify(data.colors),
         JSON.stringify(data.images),
         isAdmin ? null : user.id,
-        sample,
+        0,
         status,
         data.is_flash,
         data.is_top,

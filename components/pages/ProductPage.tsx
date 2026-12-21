@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft, ChevronLeft, ChevronRight, CreditCard, Heart, Info, MapPin, MessageSquareText, Minus, Plus, ShieldCheck, ShoppingCart,
+  ArrowLeft, ChevronLeft, ChevronRight, CreditCard, Heart, MapPin, MessageSquareText, Minus, Plus, ShieldCheck, ShoppingCart,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
 import { Alert, AppLink, EmptyState, ProductCard, ProductImage, SectionHead, Spinner } from '../ui';
@@ -58,7 +58,7 @@ export default function ProductPage({ slug }: { slug: string }) {
   const images = product?.images || [];
   const canBuy = useMemo(() => {
     if (!product) return false;
-    if (product.is_sample || product.stock <= 0) return false;
+    if (product.stock <= 0) return false;
     if (product.sizes?.length && !size) return false;
     if (product.colors?.length && !color) return false;
     return true;
@@ -97,7 +97,7 @@ export default function ProductPage({ slug }: { slug: string }) {
   }
 
   const pct = product.was_price_confirmed && product.compare_at_price ? discountPercent(product.price, product.compare_at_price) : 0;
-  const lowStock = !product.is_sample && product.stock > 0 && product.stock <= 5;
+  const lowStock = product.stock > 0 && product.stock <= 5;
   const optionsMissing = (product.sizes?.length || 0) > 0 && !size ? 'size' : (product.colors?.length || 0) > 0 && !color ? 'colour' : '';
 
   function handleAdd(e: React.MouseEvent<HTMLButtonElement>) {
@@ -130,8 +130,7 @@ export default function ProductPage({ slug }: { slug: string }) {
               <ProductImage src={images[imgIndex]} alt={product.title} icon={product.category_icon} className="pd-main-img" />
               <div className="pc-badges">
                 {pct > 0 && <span className="tag tag-discount">-{pct}%</span>}
-                {product.is_sample ? <span className="tag tag-sample">Sample</span> : null}
-                {!product.is_sample && product.is_flash ? <span className="tag tag-flash">Flash sale</span> : null}
+                {product.is_flash ? <span className="tag tag-flash">Flash sale</span> : null}
               </div>
               {images.length > 1 && (
                 <>
@@ -176,20 +175,10 @@ export default function ProductPage({ slug }: { slug: string }) {
               )}
             </div>
 
-            {product.is_sample ? (
-              <div className="sample-note">
-                <Info size={18} />
-                <div>
-                  <strong>Sample listing — not for sale</strong>
-                  <p>This shows how the product page looks. It becomes orderable only after Omniseller replaces it with real stock.</p>
-                </div>
-              </div>
-            ) : (
-              <div className={`stock-line${product.stock <= 0 ? ' out' : lowStock ? ' low' : ''}`}>
-                <span className="stock-dot" />
-                {product.stock <= 0 ? 'Sold out' : lowStock ? `Only ${product.stock} left in stock` : 'In stock and ready to order'}
-              </div>
-            )}
+            <div className={`stock-line${product.stock <= 0 ? ' out' : lowStock ? ' low' : ''}`}>
+              <span className="stock-dot" />
+              {product.stock <= 0 ? 'Sold out' : lowStock ? `Only ${product.stock} left in stock` : 'In stock and ready to order'}
+            </div>
 
             {product.sizes?.length > 0 && (
               <div className="pd-options">
@@ -213,7 +202,7 @@ export default function ProductPage({ slug }: { slug: string }) {
               </div>
             )}
 
-            {!product.is_sample && product.stock > 0 && (
+            {product.stock > 0 && (
               <div className="pd-qty-row">
                 <span>Quantity</span>
                 <div className="qty-stepper">
@@ -225,16 +214,14 @@ export default function ProductPage({ slug }: { slug: string }) {
             )}
 
             <div className="pd-actions">
-              {product.is_sample ? (
-                <button type="button" className="btn btn-primary btn-lg" disabled>Sample — not for sale</button>
-              ) : product.stock <= 0 ? (
+              {product.stock <= 0 ? (
                 <button type="button" className="btn btn-primary btn-lg" disabled>Sold out</button>
               ) : (
                 <button type="button" className="btn btn-primary btn-lg" onClick={handleAdd} disabled={!canBuy} title={optionsMissing ? `Choose a ${optionsMissing} first` : undefined}>
                   <ShoppingCart size={18} /> Add to cart
                 </button>
               )}
-              {!product.is_sample && product.stock > 0 && (
+              {product.stock > 0 && (
                 <button type="button" className="btn btn-dark btn-lg" onClick={buyNow} disabled={!canBuy} title={optionsMissing ? `Choose a ${optionsMissing} first` : undefined}>
                   Buy now
                 </button>
@@ -248,7 +235,7 @@ export default function ProductPage({ slug }: { slug: string }) {
                 <Heart size={18} fill={saved ? 'currentColor' : 'none'} /> {saved ? 'Saved' : 'Wishlist'}
               </button>
             </div>
-            {!product.is_sample && product.stock > 0 && optionsMissing && (
+            {product.stock > 0 && optionsMissing && (
               <p className="option-hint">Choose a {optionsMissing} to add this item to your cart.</p>
             )}
 
@@ -265,11 +252,7 @@ export default function ProductPage({ slug }: { slug: string }) {
             <span className="eyebrow">The details</span>
             <h2>About this item</h2>
             <p>{product.description}</p>
-            {product.is_sample ? (
-              <p className="muted small">Sample prices are realistic estimates based on similar items sold in Nigeria. They are not offers to sell.</p>
-            ) : (
-              <p className="muted small">Sold and packed by Omniseller. Need help? Visit the <AppLink href="/help" className="inline-link">help page</AppLink>.</p>
-            )}
+            <p className="muted small">Sold and packed by Omniseller. Need help? Visit the <AppLink href="/help" className="inline-link">help page</AppLink>.</p>
           </section>
           <aside className="pd-side-card" data-reveal>
             <h3>How pickup works</h3>

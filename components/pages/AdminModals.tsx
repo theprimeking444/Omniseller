@@ -34,7 +34,6 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
   const [sizes, setSizes] = useState((item?.sizes || []).join(', '));
   const [colors, setColors] = useState((item?.colors || []).join(', '));
   const [images, setImages] = useState<string[]>(item?.images || []);
-  const [isSample, setIsSample] = useState(item ? Boolean(item.is_sample) : false);
   const [isFlash, setIsFlash] = useState(Boolean(item?.is_flash));
   const [isTop, setIsTop] = useState(Boolean(item?.is_top));
   const [isNew, setIsNew] = useState(item ? Boolean(item.is_new) : true);
@@ -43,8 +42,6 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
   const [busy, setBusy] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
-
-  const wasSample = Boolean(item?.is_sample);
 
   async function upload(files: FileList | null) {
     if (!files || !files.length) return;
@@ -77,7 +74,6 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
     if (!images.length) return setError('Add at least one product photo.');
     if (compare && !confirmed) return setError('Tick the box to confirm the item was really sold at the previous price, or clear the previous price.');
     if (confirmed && !compare) return setError('Enter the previous price, or untick the confirmation box.');
-    if (item && wasSample && !isSample && Number(stock) < 1) return setError('Add real stock before replacing a sample listing with live stock.');
     setBusy(true);
     try {
       const payload = {
@@ -87,11 +83,10 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
         price: Number(price),
         compare_at_price: compare === '' ? null : Number(compare),
         was_price_confirmed: confirmed,
-        stock: isSample ? 0 : Number(stock),
+        stock: Number(stock),
         sizes,
         colors,
         images,
-        is_sample: isSample,
         is_flash: isFlash,
         is_top: isTop,
         is_new: isNew,
@@ -133,9 +128,8 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
           </select>
         </label>
         <label className="field">
-          <span>Stock (live items)</span>
-          <input type="number" min={0} step={1} value={stock} onChange={(e) => setStock(e.target.value)} disabled={isSample} />
-          {isSample && <small>Sample listings are never orderable, so stock is ignored.</small>}
+          <span>Stock</span>
+          <input type="number" min={0} step={1} value={stock} onChange={(e) => setStock(e.target.value)} />
         </label>
         <label className="field field-wide">
           <span>Description</span>
@@ -185,14 +179,10 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
         <div className="field field-wide">
           <span>Listing type and placement</span>
           <div className="check-grid">
-            <label className="check-row"><input type="checkbox" checked={isSample} onChange={(e) => setIsSample(e.target.checked)} /><span>Sample listing (not orderable)</span></label>
             <label className="check-row"><input type="checkbox" checked={isFlash} onChange={(e) => setIsFlash(e.target.checked)} /><span>Show in Flash Sales</span></label>
             <label className="check-row"><input type="checkbox" checked={isTop} onChange={(e) => setIsTop(e.target.checked)} /><span>Show in Top Sellers</span></label>
             <label className="check-row"><input type="checkbox" checked={isNew} onChange={(e) => setIsNew(e.target.checked)} /><span>Show in New Arrivals</span></label>
           </div>
-          {wasSample && !isSample && (
-            <p className="field-note warn">Saving replaces this sample with live stock. All reviews on this product are permanently deleted, so it will show “Be the first to review” until a real customer reviews it.</p>
-          )}
         </div>
 
         {item && (

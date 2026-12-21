@@ -119,7 +119,7 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
   const saved = wishlist.includes(product.id);
   const hasOptions = (product.sizes?.length || 0) > 0 || (product.colors?.length || 0) > 0;
   const href = `/product/${product.slug}`;
-  const soldOut = !product.is_sample && product.stock <= 0;
+  const soldOut = product.stock <= 0;
 
   function quickAdd(e: React.MouseEvent<HTMLButtonElement>) {
     e.preventDefault();
@@ -137,15 +137,14 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
       : 0;
 
   return (
-    <article className={`product-card${product.is_sample ? ' is-sample' : ''}`} data-reveal style={delayStyle}>
+    <article className="product-card" data-reveal style={delayStyle}>
       <div className="pc-media">
         <AppLink href={href} className="pc-media-link" ariaLabel={product.title}>
           <ProductImage src={product.images?.[0]} alt={product.title} icon={product.category_icon} />
         </AppLink>
         <div className="pc-badges">
           {pct > 0 ? <span className="tag tag-deal">-{pct}%</span> : null}
-          {product.is_sample ? <span className="tag tag-sample">Sample</span> : null}
-          {!product.is_sample && product.is_flash ? <span className="tag tag-flash">Flash sale</span> : null}
+          {product.is_flash ? <span className="tag tag-flash">Flash sale</span> : null}
         </div>
         <button
           type="button"
@@ -165,13 +164,9 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
         <AppLink href={href} className="pc-title">
           {product.title}
         </AppLink>
-        {product.is_sample ? (
+        {(product.review_count || 0) > 0 ? (
           <div className="pc-rating">
-            {Number(product.rating || 0).toFixed(1)} · {product.review_count || 0} {product.review_count === 1 ? 'review' : 'reviews'}
-          </div>
-        ) : (product.review_count || 0) > 0 ? (
-          <div className="pc-rating">
-            <strong>{Number(product.rating || 0).toFixed(1)}</strong> ({product.review_count})
+            <strong>{Number(product.rating || 0).toFixed(1)}</strong> · {product.review_count} {product.review_count === 1 ? 'review' : 'reviews'}
           </div>
         ) : (
           <div className="pc-rating pc-rating-empty">No reviews yet</div>
@@ -179,11 +174,7 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
         <div className="pc-foot">
           <Price price={product.price} compareAt={product.compare_at_price} />
         </div>
-        {product.is_sample ? (
-          <AppLink href={href} className="pc-cta pc-cta-link" ariaLabel={`View ${product.title}`}>
-            View item <ArrowRight size={14} />
-          </AppLink>
-        ) : soldOut ? (
+        {soldOut ? (
           <span className="pc-cta pc-cta-off">Sold out</span>
         ) : hasOptions ? (
           <button type="button" className="pc-cta pc-cta-alt" onClick={() => navigate(href)} aria-label={`Choose options for ${product.title}`}>

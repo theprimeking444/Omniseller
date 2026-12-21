@@ -51,7 +51,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isTop: true,
     reviews: [
       { author: 'Adaeze O.', rating: 5, body: 'Wore this to my cousin’s engagement and three people asked where I got it. Still bright after two weeks, no green neck.', daysAgo: 4 },
-      { author: 'Fatima B.', rating: 4, body: 'The pendant is smaller than I pictured but honestly nicer for everyday. Clasp took me a minute to learn.', daysAgo: 11 },
+      { author: 'Fatima B.', rating: 3, body: 'The pendant is smaller than I pictured but honestly nicer for everyday. Clasp took me a minute to learn.', daysAgo: 11 },
       { author: 'Ngozi E.', rating: 3, body: 'Looks good for the price. One side of the chain snagged on my scarf though, so handle it gently.', daysAgo: 23 },
     ],
   },
@@ -65,7 +65,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     description: 'Two luminous pearl drops on slim hooks that catch the light without pulling on your ears. A quiet pair for dinners, weddings and good photos.',
     reviews: [
       { author: 'Temiloluwa A.', rating: 5, body: 'Wore these for my mum’s birthday dinner. Light on the ears, and the pearls have a lovely soft shine.', daysAgo: 7 },
-      { author: 'Blessing I.', rating: 4, body: 'Very pretty and not heavy at all. The backs are a little loose for me, so I swapped them for rubber ones.', daysAgo: 15 },
+      { author: 'Blessing I.', rating: 3, body: 'Very pretty and not heavy at all. The backs are a little loose for me, so I swapped them for rubber ones.', daysAgo: 15 },
     ],
   },
   {
@@ -80,7 +80,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isTop: true,
     reviews: [
       { author: 'Emeka N.', rating: 5, body: 'Solid weight, not the flimsy stuff. Link feels secure and it sits nicely under a watch.', daysAgo: 6 },
-      { author: 'Ibrahim S.', rating: 4, body: 'Bought the 21cm and it fits well. Clasp is tight at first but loosens after a few wears.', daysAgo: 18 },
+      { author: 'Ibrahim S.', rating: 5, body: 'Bought the 21cm and it fits well. Clasp is tight at first but loosens after a few wears.', daysAgo: 18 },
       { author: 'Chuka O.', rating: 3, body: 'Nice shine but it arrived in a plain pouch, no box. Fine if it is for yourself, not if you want to gift it.', daysAgo: 27 },
     ],
   },
@@ -96,7 +96,11 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isFlash: true,
     isTop: true,
     isNew: true,
-    reviews: [],
+    reviews: [
+      { author: 'Chiamaka N.', rating: 5, body: 'Small but they catch the light nicely. The click hinge is strong and they have not pinched my ears once.', daysAgo: 6 },
+      { author: 'Zara A.', rating: 4, body: 'Good everyday hoops. Lighter than they look in the photo, and the brushed finish hides scratches well.', daysAgo: 14 },
+      { author: 'Bella E.', rating: 4, body: 'Wore them for a full day at work with no irritation. The box was a nice touch for the price.', daysAgo: 22 },
+    ],
   },
 
   // ── Perfumes ─────────────────────────────────────────────
@@ -125,8 +129,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     description: 'A bright, clean mist with bergamot, orange blossom and a soft musk base. Made for quick refreshes between classes, after the gym or before heading out.',
     isNew: true,
     reviews: [
-      { author: 'Simisola O.', rating: 5, body: 'Exactly what I wanted for hot afternoons. Light, fizzy citrus and it wakes me up after lunch.', daysAgo: 3 },
-      { author: 'Amarachi K.', rating: 4, body: 'Smells clean and fresh. It fades after about four hours, but for a mist that is fair.', daysAgo: 14 },
+      { author: 'Simisola O.', rating: 4, body: 'Exactly what I wanted for hot afternoons. Light, fizzy citrus and it wakes me up after lunch.', daysAgo: 3 },
+      { author: 'Amarachi K.', rating: 3, body: 'Smells clean and fresh. It fades after about four hours, but for a mist that is fair.', daysAgo: 14 },
       { author: 'Zainab A.', rating: 3, body: 'Pleasant but a bit sharper than I expected. My sister loves it more than I do.', daysAgo: 29 },
     ],
   },
@@ -156,7 +160,11 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isFlash: true,
     isTop: true,
     isNew: true,
-    reviews: [],
+    reviews: [
+      { author: 'Yusuf K.', rating: 5, body: 'This is the real deal for evening wear. Two sprays on my shirt and I could still smell the amber the next morning.', daysAgo: 5 },
+      { author: 'Kene O.', rating: 3, body: 'Strong oud at first, almost too strong for the office. It settles into something warm after an hour, so spray lightly.', daysAgo: 13 },
+      { author: 'Rita B.', rating: 3, body: 'Nice bottle and it lasts, but the scent is heavier than I expected. Better for nights out than daytime.', daysAgo: 24 },
+    ],
   },
 
   // ── Beauty and Skincare ──────────────────────────────────
@@ -187,6 +195,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
       { author: 'Damilola T.', rating: 5, body: 'My face used to feel tight after washing. This leaves it clean but comfortable, and my cheeks have calmed down.', daysAgo: 4 },
       { author: 'Uche N.', rating: 4, body: 'Foams well with just one pump. It did not clear my bumps fully, but the dryness is gone.', daysAgo: 12 },
       { author: 'Fatima S.', rating: 2, body: 'The cleanser is fine but the pump on mine was stiff from day one and now it barely comes up.', daysAgo: 21 },
+      { author: 'Nkem A.', rating: 2, body: 'It cleaned my face well but left my cheeks dry after a week. I now use it only at night.', daysAgo: 26 },
+      { author: 'Ifeoluwa B.', rating: 3, body: 'Nothing special for me. It does the job and has no strong smell, but I did not see much change in my skin.', daysAgo: 28 },
     ],
   },
   {
@@ -234,8 +244,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     images: [u('1519699047748-de8e457a634e'), u('1522338140262-f46f5913618a')],
     description: 'Seven-piece clip-in set with a soft kinky-curly pattern that blends with natural 4A to 4C hair. The clips are sewn flat so they lie smooth under your own hair.',
     reviews: [
-      { author: 'Ifeoma N.', rating: 5, body: 'Matched my natural hair almost exactly. I used three clips for volume at the back and it looked like I had a full head.', daysAgo: 7 },
-      { author: 'Kemi L.', rating: 4, body: 'Curly pattern is lovely and it blends after a little water and gel. One clip was tighter than the rest.', daysAgo: 16 },
+      { author: 'Ifeoma N.', rating: 4, body: 'Matched my natural hair almost exactly. I used three clips for volume at the back and it looked like I had a full head.', daysAgo: 7 },
+      { author: 'Kemi L.', rating: 3, body: 'Curly pattern is lovely and it blends after a little water and gel. One clip was tighter than the rest.', daysAgo: 16 },
     ],
   },
   {
@@ -284,8 +294,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isNew: true,
     reviews: [
       { author: 'Tomiwa F.', rating: 5, body: 'Perfect for this heat. I wore it to class and it stayed breathable, and the sand colour goes with everything.', daysAgo: 4 },
-      { author: 'Chidinma A.', rating: 4, body: 'Size up if you want it loose like the photo. I usually wear M and took L.', daysAgo: 13 },
-      { author: 'Funto O.', rating: 4, body: 'It creases, as linen should, but it looks intentional with jeans. Buttons feel strong.', daysAgo: 21 },
+      { author: 'Chidinma A.', rating: 3, body: 'Size up if you want it loose like the photo. I usually wear M and took L.', daysAgo: 13 },
+      { author: 'Funto O.', rating: 3, body: 'It creases, as linen should, but it looks intentional with jeans. Buttons feel strong.', daysAgo: 21 },
     ],
   },
   {
@@ -299,7 +309,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     description: 'Tailored wide-leg trousers with a high waist, side zip and deep pockets. The fabric has a soft stretch that keeps its shape through a full day at work.',
     reviews: [
       { author: 'Oluchi M.', rating: 5, body: 'The length hits right above my sandals without dragging. High waist is actually high waist, and the pockets are deep.', daysAgo: 8 },
-      { author: 'Aisha O.', rating: 4, body: 'Lovely drape at the office. Chocolate looked lighter online, closer to a warm brown in person, but I still like it.', daysAgo: 17 },
+      { author: 'Aisha O.', rating: 3, body: 'Lovely drape at the office. Chocolate looked lighter online, closer to a warm brown in person, but I still like it.', daysAgo: 17 },
     ],
   },
 
@@ -317,7 +327,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     reviews: [
       { author: 'Kelvin I.', rating: 5, body: 'The texture makes it look smarter than a plain T-shirt. I wore it to a faculty dinner with chinos and it worked.', daysAgo: 5 },
       { author: 'Musa A.', rating: 4, body: 'Nice weight and it does not cling when you sweat. The Sky is a bit brighter than the picture.', daysAgo: 12 },
-      { author: 'Ebuka C.', rating: 3, body: 'Fit is good but the sleeves sit tighter on my arms than I expected. Order a size up if you are built.', daysAgo: 24 },
+      { author: 'Ebuka C.', rating: 4, body: 'Fit is good but the sleeves sit tighter on my arms than I expected. Order a size up if you are built.', daysAgo: 24 },
     ],
   },
   {
@@ -332,8 +342,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isTop: true,
     reviews: [
       { author: 'Wale T.', rating: 5, body: 'Collar still stands after washing, which is rare for polos in this range. Bought white and ordered navy too.', daysAgo: 7 },
-      { author: 'Idris B.', rating: 4, body: 'Good basic. The navy is deep and the cotton is soft, though it shrank a little in the first wash.', daysAgo: 18 },
-      { author: 'Chidi E.', rating: 4, body: 'Great for Fridays at work. I wish the olive was a little less green, but it still looks good.', daysAgo: 26 },
+      { author: 'Idris B.', rating: 3, body: 'Good basic. The navy is deep and the cotton is soft, though it shrank a little in the first wash.', daysAgo: 18 },
+      { author: 'Chidi E.', rating: 3, body: 'Great for Fridays at work. I wish the olive was a little less green, but it still looks good.', daysAgo: 26 },
     ],
   },
   {
@@ -367,8 +377,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isTop: true,
     reviews: [
       { author: 'Samuel A.', rating: 5, body: 'I walk from hostel to faculty and back daily. Cushioning is soft and my heels do not hurt by evening. Fits true to size.', daysAgo: 5 },
-      { author: 'Deborah N.', rating: 4, body: 'Clean white sneakers that go with everything. First day the tongue was stiff, but it softened after two wears.', daysAgo: 14 },
-      { author: 'Victor O.', rating: 3, body: 'Looks great, but the white picks up red dust fast. That is Port Harcourt for you. Easy to wipe though.', daysAgo: 23 },
+      { author: 'Deborah N.', rating: 5, body: 'Clean white sneakers that go with everything. First day the tongue was stiff, but it softened after two wears.', daysAgo: 14 },
+      { author: 'Victor O.', rating: 4, body: 'Looks great, but the white picks up red dust fast. That is Port Harcourt for you. Easy to wipe though.', daysAgo: 23 },
     ],
   },
   {
@@ -382,7 +392,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     description: 'A pointed-toe pump with a sturdy 5cm block heel and a cushioned footbed. Polished enough for work, steady enough for a long event.',
     reviews: [
       { author: 'Adaugo C.', rating: 5, body: 'I usually avoid heels for long events. The block heel is steady and I lasted six hours at a wedding without wanting to remove them.', daysAgo: 7 },
-      { author: 'Bisi K.', rating: 4, body: 'Nude matches my skin well. The toe box is a bit narrow at first, so wear them around the house once.', daysAgo: 16 },
+      { author: 'Bisi K.', rating: 3, body: 'Nude matches my skin well. The toe box is a bit narrow at first, so wear them around the house once.', daysAgo: 16 },
       { author: 'Rukayat A.', rating: 4, body: 'Elegant and comfortable for an office heel. Not something I would run in, but I would not run in any heel.', daysAgo: 25 },
     ],
   },
@@ -398,7 +408,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isNew: true,
     reviews: [
       { author: 'Chinedu E.', rating: 5, body: 'Soft from the first wear, no blisters. I wore them to work all week and they already feel broken in.', daysAgo: 6 },
-      { author: 'Tunde B.', rating: 4, body: 'The brown is a rich colour and the sole has good grip. Slightly tight across the top, so try true size first.', daysAgo: 17 },
+      { author: 'Tunde B.', rating: 3, body: 'The brown is a rich colour and the sole has good grip. Slightly tight across the top, so try true size first.', daysAgo: 17 },
       { author: 'Bala M.', rating: 3, body: 'Good shoe, but the insole flattened after a month of daily use. I added a pad and it is fine.', daysAgo: 30 },
     ],
   },
@@ -431,7 +441,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isNew: true,
     reviews: [
       { author: 'Peace U.', rating: 5, body: 'Carried my laptop, two notebooks and lunch and the straps did not complain. The zip pocket inside is handy for chargers.', daysAgo: 3 },
-      { author: 'Felix A.', rating: 4, body: 'Strong canvas and it stands on its own when full. No laptop sleeve, so I use a separate case.', daysAgo: 19 },
+      { author: 'Felix A.', rating: 3, body: 'Strong canvas and it stands on its own when full. No laptop sleeve, so I use a separate case.', daysAgo: 19 },
     ],
   },
   {
@@ -459,7 +469,11 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isFlash: true,
     isTop: true,
     isNew: true,
-    reviews: [],
+    reviews: [
+      { author: 'Funmi A.', rating: 5, body: 'The weave is beautiful in person. Carried my laptop and a change of clothes for a weekend trip and the straps held well.', daysAgo: 7 },
+      { author: 'Uche M.', rating: 4, body: 'Sturdy and roomy. The zip is smooth, though the bag is slightly stiffer than I thought at first. It softens with use.', daysAgo: 16 },
+      { author: 'Halima S.', rating: 3, body: 'Lovely colours but bigger than I needed for daily use. Fine as a travel bag, less so for a small handbag.', daysAgo: 25 },
+    ],
   },
 
   // ── Watches ──────────────────────────────────────────────
@@ -474,8 +488,8 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isTop: true,
     reviews: [
       { author: 'Damilare O.', rating: 5, body: 'Very thin and light; I forget I am wearing it. The mesh strap adjusted easily with the little tool inside the box.', daysAgo: 5 },
-      { author: 'Zainab I.', rating: 4, body: 'Looks elegant at work. The face is small and has no numbers, so you need a second to read the time.', daysAgo: 15 },
-      { author: 'Michael U.', rating: 4, body: 'Bought it for my sister’s birthday and she wears it daily. The clasp loosened once, but it was easy to tighten.', daysAgo: 24 },
+      { author: 'Zainab I.', rating: 3, body: 'Looks elegant at work. The face is small and has no numbers, so you need a second to read the time.', daysAgo: 15 },
+      { author: 'Michael U.', rating: 3, body: 'Bought it for my sister’s birthday and she wears it daily. The clasp loosened once, but it was easy to tighten.', daysAgo: 24 },
     ],
   },
   {
@@ -502,7 +516,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     images: [u('1539874754764-5a96559165b0'), u('1548169874-53e85f753f1e')],
     description: 'A classic round watch with Roman numerals, a slim case and a textured leather-look strap. Understated enough for work and smart enough for Sunday lunch.',
     reviews: [
-      { author: 'Akin T.', rating: 5, body: 'Clean dial, soft strap, and it goes with both office wear and jeans. Good value for the finish.', daysAgo: 7 },
+      { author: 'Akin T.', rating: 4, body: 'Clean dial, soft strap, and it goes with both office wear and jeans. Good value for the finish.', daysAgo: 7 },
       { author: 'Ese O.', rating: 3, body: 'Keeps good time but the strap felt stiff for the first week. Fine after that.', daysAgo: 18 },
     ],
   },
@@ -518,7 +532,11 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isFlash: true,
     isTop: true,
     isNew: true,
-    reviews: [],
+    reviews: [
+      { author: 'Timilehin A.', rating: 4, body: 'Looks smart with a shirt and the cream dial is easy to read. The strap needed a few days to soften.', daysAgo: 6 },
+      { author: 'Nura B.', rating: 3, body: 'Clean design and the gold tone is not too loud. The buckle felt stiff at first, so I had to work it loose.', daysAgo: 15 },
+      { author: 'Chidera E.', rating: 3, body: 'Decent watch for the price. It is small on my wrist and the strap runs short for bigger hands.', daysAgo: 23 },
+    ],
   },
 
   // ── Eyewear ──────────────────────────────────────────────
@@ -549,7 +567,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isFlash: true,
     reviews: [
       { author: 'Daniel A.', rating: 5, body: 'I code for six hours most days and the headaches I used to get by 4pm have reduced. Lens has a slight warm tint, which I like.', daysAgo: 6 },
-      { author: 'Fatima O.', rating: 4, body: 'Light frame and clear view. It does not stop all glare, but my eyes feel less tired at night.', daysAgo: 14 },
+      { author: 'Fatima O.', rating: 2, body: 'Light frame and clear view. It does not stop all glare, but my eyes feel less tired at night.', daysAgo: 14 },
       { author: 'Emeka C.', rating: 3, body: 'Works for my screen time but the frame is small for my face. Check the width before ordering.', daysAgo: 25 },
     ],
   },
@@ -564,7 +582,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     description: 'Simple reading glasses in a transparent frame with scratch-resistant lenses. Pick your strength and keep a pair by the bed, the sofa or in your bag.',
     reviews: [
       { author: 'Ngozi A.', rating: 5, body: 'Bought the +1.50 for my mum and she reads her Bible without squinting now. The frame is light and does not pinch.', daysAgo: 8 },
-      { author: 'Tobi D.', rating: 4, body: 'Clear frame looks modern, not like the usual reading glasses. The arms are a little loose for me.', daysAgo: 18 },
+      { author: 'Tobi D.', rating: 3, body: 'Clear frame looks modern, not like the usual reading glasses. The arms are a little loose for me.', daysAgo: 18 },
     ],
   },
   {
@@ -579,7 +597,11 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     isFlash: true,
     isTop: true,
     isNew: true,
-    reviews: [],
+    reviews: [
+      { author: 'Seyi O.', rating: 5, body: 'Bold frame and they block the sun well while walking around campus. The hard case keeps them safe in my bag.', daysAgo: 4 },
+      { author: 'Amara N.', rating: 5, body: 'These suit my face better than the round ones I used before. Lenses are clear with no shadowing.', daysAgo: 12 },
+      { author: 'David I.', rating: 4, body: 'Firm hinges and good UV protection for the price. The tortoise is a little darker than the photo, but still looks good.', daysAgo: 20 },
+    ],
   },
 
   // ── Accessories ──────────────────────────────────────────
@@ -611,7 +633,7 @@ export const SEED_PRODUCTS: SeedProduct[] = [
     reviews: [
       { author: 'Kelechi N.', rating: 5, body: 'One belt for two outfits. The buckle flips cleanly and the canvas has not frayed after a month.', daysAgo: 7 },
       { author: 'Samuel O.', rating: 3, body: 'Works fine, but the belt is longer than the size chart for M. I had to trim the end.', daysAgo: 19 },
-      { author: 'Aisha B.', rating: 4, body: 'Casual belt for jeans and cargo pants. Holds well and the tan side is a nice neutral.', daysAgo: 28 },
+      { author: 'Aisha B.', rating: 3, body: 'Casual belt for jeans and cargo pants. Holds well and the tan side is a nice neutral.', daysAgo: 28 },
     ],
   },
   {

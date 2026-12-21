@@ -25,7 +25,7 @@ export async function POST(request: Request) {
     const db = getDb();
     const item = db
       .prepare(
-        `SELECT oi.*, o.user_id AS order_user_id, o.status AS order_status, p.is_sample AS product_sample, p.title AS product_title
+        `SELECT oi.*, o.user_id AS order_user_id, o.status AS order_status, p.title AS product_title
          FROM order_items oi
          JOIN orders o ON o.id = oi.order_id
          LEFT JOIN products p ON p.id = oi.product_id
@@ -36,7 +36,6 @@ export async function POST(request: Request) {
     if (Number(item.order_user_id) !== user.id) return jsonError('You can only review items from your own orders.', 403);
     if (item.order_status !== 'Collected') return jsonError('You can review this item after you confirm that you collected it.', 409);
     if (!item.product_id) return jsonError('This product is no longer in the catalogue, so it cannot be reviewed.', 409);
-    if (Number(item.product_sample) === 1) return jsonError('Sample listings cannot receive customer reviews.', 409);
     if (Number(item.reviewed) === 1) return jsonError('You have already reviewed this item.', 409);
     if (db.prepare('SELECT 1 FROM reviews WHERE order_item_id = ?').get(orderItemId)) return jsonError('You have already reviewed this item.', 409);
 

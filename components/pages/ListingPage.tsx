@@ -221,7 +221,7 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
       {category && (
         <div className="category-banner" data-reveal>
           <span className="cat-circle cat-circle-lg"><CategoryIcon name={category.icon} size={28} /></span>
-          <p>{theme === 'christmas' ? 'A little Christmas treat from the ' : 'Explore the '}{category.name.toLowerCase()} aisle. Every sample listing is marked, and live items can be ordered right away.</p>
+          <p>{theme === 'christmas' ? 'A little Christmas treat from the ' : 'Explore the '}{category.name.toLowerCase()} aisle. Good finds at fair prices, ready for pickup.</p>
         </div>
       )}
 

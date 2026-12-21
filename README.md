@@ -76,6 +76,4 @@ https://your-app.up.railway.app/api/payments/webhook
 ## Admin and demo data
 
 - Sign in at `/login` with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then open `/admin`.
-- Sample listings are marked "Sample" and cannot be ordered.
-- Admin → Data & keys → **Delete all sample data** removes all sample listings and their reviews.
 - Change your admin password in Account → Change password.

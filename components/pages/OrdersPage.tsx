@@ -396,7 +396,7 @@ export function OrderDetailPage({ id }: { id: string }) {
                 <div className="order-item" key={item.id}>
                   <span className="order-item-thumb"><ProductImage src={item.image} alt={item.title} /></span>
                   <div className="order-item-info">
-                    {item.slug && item.is_sample === 0 ? <AppLink href={`/product/${item.slug}`} className="cart-item-title">{item.title}</AppLink> : <strong>{item.title}</strong>}
+                    {item.slug ? <AppLink href={`/product/${item.slug}`} className="cart-item-title">{item.title}</AppLink> : <strong>{item.title}</strong>}
                     <span className="cart-item-opts">
                       {item.size && <span>Size: <strong>{item.size}</strong></span>}
                       {item.color && <span>Colour: <strong>{item.color}</strong></span>}
