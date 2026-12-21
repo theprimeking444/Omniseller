@@ -809,7 +809,7 @@ export default function AdminPage() {
                       <small>Public app address: <code>NEXT_PUBLIC_APP_URL</code> (used for Paystack callbacks).</small>
                     </div>
                   </div>
-                  <Alert tone="info">Admin passwords are not hard-coded. The first admin is created from <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in your environment file. <code>omniseller.admin@gmail.com</code> and <code>osimvictorific@gmail.com</code> are always admin accounts. You can change your password from Account → Change password.</Alert>
+                  <Alert tone="info">Admin passwords are not hard-coded. The first admin is created from <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in your environment file. <code>omniseller.admin@gmail.com</code> and <code>osimvictorific@gmail.com</code> are always admin accounts. Set their passwords with <code>OMNISELLER_ADMIN_PASSWORD</code> and <code>OSIM_ADMIN_PASSWORD</code> in your environment settings; the server applies them on start. You can also change your password from Account → Change password.</Alert>
                 </section>
           )}
         </div>

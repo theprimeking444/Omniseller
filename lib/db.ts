@@ -203,14 +203,50 @@ export function isAdminEmail(email: string | null | undefined): boolean {
   return !!email && adminEmails().includes(email.trim().toLowerCase());
 }
 
+// Environment variable names that set the password of a built-in admin email.
+export const ADMIN_EMAIL_PASSWORD_VARS: Record<string, string> = {
+  'omniseller.admin@gmail.com': 'OMNISELLER_ADMIN_PASSWORD',
+  'osimvictorific@gmail.com': 'OSIM_ADMIN_PASSWORD',
+};
+
+function adminPasswordFromEnv(email: string, envAdminEmail: string): string {
+  const named = ADMIN_EMAIL_PASSWORD_VARS[email];
+  let password = named ? (process.env[named] || '').trim() : '';
+  if (!password && email === envAdminEmail) password = (process.env.ADMIN_PASSWORD || '').trim();
+  return password;
+}
+
 function ensureAdmin(db: Database.Database) {
   // Accounts with a reserved admin email always get admin access.
   const promote = db.prepare("UPDATE users SET role = 'admin', active = 1 WHERE lower(email) = ? AND role <> 'admin'");
   for (const email of adminEmails()) promote.run(email);
 
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@omniseller.ng').trim().toLowerCase();
+
+  // Set the password from the environment for each admin email that has one.
+  for (const email of adminEmails()) {
+    const password = adminPasswordFromEnv(email, envAdminEmail);
+    if (!password) continue;
+    if (password.length < 8) {
+      console.warn(`[admin] Password for ${email} is too short. Use at least 8 characters.`);
+      continue;
+    }
+    const existing = db.prepare('SELECT id, password_hash FROM users WHERE lower(email) = ?').get(email) as
+      | { id: number; password_hash: string | null }
+      | undefined;
+    if (existing) {
+      const same = !!existing.password_hash && bcrypt.compareSync(password, existing.password_hash);
+      if (!same) {
+        db.prepare("UPDATE users SET password_hash = ?, role = 'admin', active = 1 WHERE id = ?").run(bcrypt.hashSync(password, 10), existing.id);
+      }
+    } else {
+      db.prepare("INSERT INTO users (name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, 'admin')").run('Omniseller Admin', email, null, bcrypt.hashSync(password, 10));
+    }
+  }
+
   const existing = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
   if (existing) return;
-  const email = (process.env.ADMIN_EMAIL || 'admin@omniseller.ng').trim().toLowerCase();
+  const email = envAdminEmail;
   let password = process.env.ADMIN_PASSWORD || '';
   let generated = false;
   if (!password || password.length < 8) {
