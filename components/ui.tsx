@@ -56,7 +56,7 @@ export function AppLink({
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <AppLink href="/" className={`brand-logo${compact ? ' brand-logo-sm' : ''}`} ariaLabel="Omniseller home">
-      <span className="brand-word">Omniseller</span>
+      <img src="/omniseller-logo.png?v=2" alt="Omniseller" />
     </AppLink>
   );
 }

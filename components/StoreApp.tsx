@@ -582,7 +582,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
         <footer className="site-footer">
           <div className="container footer-grid">
             <div className="footer-brand">
-              <div className="footer-logo"><span className="footer-word">Omniseller</span></div>
+              <div className="footer-logo"><img src="/omniseller-logo.png?v=2" alt="Omniseller" /></div>
               <p>A simpler marketplace for Nigeria. Good finds, fair prices and pickup points close to campus.</p>
               <span className="footer-note">Prices are in Nigerian naira (₦).</span>
             </div>

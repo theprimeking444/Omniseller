@@ -4,7 +4,7 @@ import './globals.css';
 export const metadata: Metadata = {
   title: 'Omniseller — Good finds. Fair prices. One pickup.',
   description: 'A simpler online marketplace for Nigeria. Shop beauty, fashion, perfume, watches and more, then pick up at UNIPORT or CHOBA.',
-  icons: { icon: '/omniseller-logo.png' },
+  icons: { icon: '/omniseller-logo.png?v=2' },
 };
 
 export const viewport: Viewport = {
