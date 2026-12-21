@@ -40,8 +40,8 @@ export default function ProductPage({ slug }: { slug: string }) {
         setProduct(p);
         setReviews(data.reviews || []);
         setRelated(data.related || []);
-        setSize(p.sizes?.length === 1 ? p.sizes[0] : '');
-        setColor(p.colors?.length === 1 ? p.colors[0] : '');
+        setSize(p.sizes?.length ? p.sizes[0] : '');
+        setColor(p.colors?.length ? p.colors[0] : '');
       })
       .catch(() => {
         if (!cancelled) setNotFound(true);
@@ -100,14 +100,28 @@ export default function ProductPage({ slug }: { slug: string }) {
   const lowStock = product.stock > 0 && product.stock <= 5;
   const optionsMissing = (product.sizes?.length || 0) > 0 && !size ? 'size' : (product.colors?.length || 0) > 0 && !color ? 'colour' : '';
 
+  function pickedOptions() {
+    if (!product) return { size: null as string | null, color: null as string | null };
+    return {
+      size: size || product.sizes?.[0] || null,
+      color: color || product.colors?.[0] || null,
+    };
+  }
+
   function handleAdd(e: React.MouseEvent<HTMLButtonElement>) {
-    if (!product || !canBuy) return;
-    addToCart(product, { qty, size: size || null, color: color || null }, { clientX: e.clientX, clientY: e.clientY });
+    if (!product || product.stock <= 0) return;
+    const opts = pickedOptions();
+    if (opts.size && !size) setSize(opts.size);
+    if (opts.color && !color) setColor(opts.color);
+    addToCart(product, { qty, ...opts }, { clientX: e.clientX, clientY: e.clientY });
   }
 
   function buyNow() {
-    if (!product || !canBuy) return;
-    addToCart(product, { qty, size: size || null, color: color || null });
+    if (!product || product.stock <= 0) return;
+    const opts = pickedOptions();
+    if (opts.size && !size) setSize(opts.size);
+    if (opts.color && !color) setColor(opts.color);
+    addToCart(product, { qty, ...opts });
     navigate('/checkout');
   }
 
