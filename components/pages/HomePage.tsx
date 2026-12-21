@@ -2,12 +2,13 @@
 
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowRight, ChevronLeft, ChevronRight, CreditCard, MapPin, ShieldCheck, Store, TimerReset,
+  ArrowRight, Check, ChevronLeft, ChevronRight, Copy, CreditCard, MapPin, ShieldCheck, Store, Ticket, TimerReset,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
-import { AppLink, CategoryIcon, ProductCard, ProductGridSkeleton, SectionHead } from '../ui';
+import { AppLink, CategoryIcon, ProductCard, ProductGridSkeleton } from '../ui';
 import { getTheme } from '@/lib/themes';
-import type { Banner, Product } from '@/lib/types';
+import { discountPercent, naira } from '@/lib/format';
+import type { Banner, Product, Voucher } from '@/lib/types';
 
 function useCountdown() {
   const target = useRef(Date.now() + 6 * 3600 * 1000 + 42 * 60 * 1000 + 18 * 1000);
@@ -23,14 +24,22 @@ function useCountdown() {
   return { hours, mins, secs };
 }
 
+function voucherLabel(v: Voucher): string {
+  return v.type === 'percent' ? `${v.value}% OFF` : `${naira(v.value)} OFF`;
+}
+
 export default function HomePage() {
-  const { categories, theme, dataVersion } = useStore();
+  const { categories, theme, dataVersion, toast } = useStore();
   const [banners, setBanners] = useState<Banner[]>([]);
   const [flash, setFlash] = useState<Product[]>([]);
   const [top, setTop] = useState<Product[]>([]);
   const [fresh, setFresh] = useState<Product[]>([]);
+  const [all, setAll] = useState<Product[]>([]);
+  const [vouchers, setVouchers] = useState<Voucher[]>([]);
   const [loading, setLoading] = useState(true);
   const [slide, setSlide] = useState(0);
+  const [shown, setShown] = useState(12);
+  const [copied, setCopied] = useState('');
   const countdown = useCountdown();
   const themeInfo = getTheme(theme);
   const reduced = useRef(false);
@@ -48,13 +57,17 @@ export default function HomePage() {
       fetch('/api/products?flash=1&limit=8', { cache: 'no-store' }).then((r) => r.json()),
       fetch('/api/products?top=1&limit=8', { cache: 'no-store' }).then((r) => r.json()),
       fetch('/api/products?new=1&limit=8', { cache: 'no-store' }).then((r) => r.json()),
+      fetch('/api/products?limit=24&sort=popular', { cache: 'no-store' }).then((r) => r.json()),
+      fetch('/api/vouchers', { cache: 'no-store' }).then((r) => r.json()),
     ])
-      .then(([b, f, t, n]) => {
+      .then(([b, f, t, n, m, v]) => {
         if (cancelled) return;
         setBanners(b.banners || []);
         setFlash(f.products || []);
         setTop(t.products || []);
         setFresh(n.products || []);
+        setAll(m.products || []);
+        setVouchers(Array.isArray(v.vouchers) ? v.vouchers : []);
       })
       .catch(() => {
         /* sections stay empty if a request fails */
@@ -94,6 +107,21 @@ export default function HomePage() {
   }, [slides.length]);
 
   const active = slides[Math.min(slide, slides.length - 1)] || slides[0];
+  const topPct = useMemo(
+    () => top.reduce((best, p) => Math.max(best, discountPercent(p.price, p.compare_at_price)), 0),
+    [top],
+  );
+
+  async function copyCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopied(code);
+      window.setTimeout(() => setCopied((c) => (c === code ? '' : c)), 1800);
+      toast(`Code ${code} copied. Use it at checkout.`);
+    } catch {
+      toast(`Copy this code: ${code}`);
+    }
+  }
 
   return (
     <div className="home">
@@ -130,23 +158,38 @@ export default function HomePage() {
         </div>
       </section>
 
-      <section className="container trust-strip">
-        <div className="trust-item"><span><MapPin size={18} /></span><div><strong>Pickup near campus</strong><small>UNIPORT and CHOBA points</small></div></div>
-        <div className="trust-item"><span><CreditCard size={18} /></span><div><strong>Pay online safely</strong><small>Powered by Paystack</small></div></div>
-        <div className="trust-item"><span><ShieldCheck size={18} /></span><div><strong>Verified reviews</strong><small>Only after collected pickups</small></div></div>
-        <div className="trust-item"><span><Store size={18} /></span><div><strong>Local sellers welcome</strong><small>Every listing is approved</small></div></div>
-      </section>
+      {categories.length > 0 && (
+        <section className="container section sec-cats">
+          <div className="cat-card">
+            <div className="cat-card-head">
+              <h2>Shop by category</h2>
+              <AppLink href="/categories" className="cat-more">See all <ChevronRight size={14} /></AppLink>
+            </div>
+            <div className="cat-row cat-row-j">
+              {categories.map((c) => (
+                <AppLink key={c.id} href={`/category/${c.slug}`} className="cat-pill">
+                  <span className="cat-circle"><CategoryIcon name={c.icon} size={25} /></span>
+                  <span className="cat-name">{c.name}</span>
+                </AppLink>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
 
-      <section className="container section">
-        <SectionHead title="Shop by category" href="/categories" linkLabel="See all" />
-        <div className="cat-row">
-          {categories.map((c) => (
-            <AppLink key={c.id} href={`/category/${c.slug}`} className="cat-pill">
-              <span className="cat-circle"><CategoryIcon name={c.icon} size={24} /></span>
-              <span className="cat-name">{c.name}</span>
-            </AppLink>
-          ))}
-        </div>
+      <section className="container promo-tiles">
+        <AppLink href="/search?max=5000" className="promo-tile promo-a">
+          <span className="promo-eyebrow">Budget finds</span>
+          <strong>Under ₦5,000</strong>
+          <span className="promo-sub">Small prices, good picks</span>
+          <span className="promo-cta">Shop now <ArrowRight size={14} /></span>
+        </AppLink>
+        <AppLink href="/vouchers" className="promo-tile promo-b">
+          <span className="promo-eyebrow">Coupons</span>
+          <strong>Save with a code</strong>
+          <span className="promo-sub">Copy a voucher before checkout</span>
+          <span className="promo-cta">See vouchers <ArrowRight size={14} /></span>
+        </AppLink>
       </section>
 
       {(loading || flash.length > 0) && (
@@ -179,22 +222,99 @@ export default function HomePage() {
         </section>
       )}
 
-      <section className="container section">
-        <SectionHead title="Top Sellers" href="/search?sort=popular" linkLabel="See all" />
-        {loading ? <ProductGridSkeleton count={4} /> : (
-          <div className="product-grid product-rail">
-            {top.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
+      {(loading || top.length > 0) && (
+        <section className="container section">
+          <div className="j-block j-dark">
+            <div className="j-head">
+              <div>
+                <h2>Top Sellers</h2>
+                <p>{topPct > 0 ? `Up to ${topPct}% off` : 'Most loved picks'}</p>
+              </div>
+              <AppLink href="/search?sort=popular" className="j-go" ariaLabel="See all top sellers">
+                <ArrowRight size={18} />
+              </AppLink>
+            </div>
+            {loading ? <ProductGridSkeleton count={4} /> : (
+              <div className="product-grid product-rail">
+                {top.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
+              </div>
+            )}
           </div>
-        )}
-      </section>
+        </section>
+      )}
 
-      <section className="container section">
-        <SectionHead title="New Arrivals" href="/search?sort=newest" linkLabel="See all" />
-        {loading ? <ProductGridSkeleton count={4} /> : (
-          <div className="product-grid product-rail">
-            {fresh.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
+      {(loading || fresh.length > 0) && (
+        <section className="container section">
+          <div className="j-block j-orange">
+            <div className="j-head">
+              <div>
+                <h2>New Arrivals</h2>
+                <p>Fresh finds, added this week</p>
+              </div>
+              <AppLink href="/search?sort=newest" className="j-go" ariaLabel="See all new arrivals">
+                <ArrowRight size={18} />
+              </AppLink>
+            </div>
+            {loading ? <ProductGridSkeleton count={4} /> : (
+              <div className="product-grid product-rail">
+                {fresh.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 4) * 40} />)}
+              </div>
+            )}
           </div>
-        )}
+        </section>
+      )}
+
+      {vouchers.length > 0 && (
+        <section className="container section">
+          <div className="section-head" data-reveal>
+            <div><h2>Coupons for you</h2></div>
+            <AppLink href="/vouchers" className="text-link">All vouchers <ArrowRight size={16} /></AppLink>
+          </div>
+          <div className="coupon-rail">
+            {vouchers.slice(0, 6).map((v) => (
+              <div className="coupon" key={v.id}>
+                <div className="coupon-top"><Ticket size={16} /> <strong>{voucherLabel(v)}</strong></div>
+                <p>{v.description || `On orders from ${naira(v.min_spend)}`}</p>
+                <div className="coupon-code">
+                  <code>{v.code}</code>
+                  <button type="button" className="coupon-copy" onClick={() => copyCode(v.code)} aria-label={`Copy code ${v.code}`}>
+                    {copied === v.code ? <><Check size={13} /> Copied</> : <><Copy size={13} /> Copy</>}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {(loading || all.length > 0) && (
+        <section className="container section">
+          <div className="section-head" data-reveal>
+            <div><h2>More to love</h2></div>
+            <AppLink href="/search" className="text-link">See all <ArrowRight size={16} /></AppLink>
+          </div>
+          {loading ? <ProductGridSkeleton count={6} /> : (
+            <>
+              <div className="product-grid more-grid">
+                {all.slice(0, shown).map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 2) * 40} />)}
+              </div>
+              {shown < all.length && (
+                <div className="more-wrap">
+                  <button type="button" className="btn btn-outline more-btn" onClick={() => setShown((s) => Math.min(s + 12, all.length))}>
+                    Show more products
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </section>
+      )}
+
+      <section className="container section trust-strip">
+        <div className="trust-item"><span><MapPin size={18} /></span><div><strong>Pickup near campus</strong><small>UNIPORT and CHOBA points</small></div></div>
+        <div className="trust-item"><span><CreditCard size={18} /></span><div><strong>Pay online safely</strong><small>Powered by Paystack</small></div></div>
+        <div className="trust-item"><span><ShieldCheck size={18} /></span><div><strong>Verified reviews</strong><small>Only after collected pickups</small></div></div>
+        <div className="trust-item"><span><Store size={18} /></span><div><strong>Local sellers welcome</strong><small>Every listing is approved</small></div></div>
       </section>
 
       <section className="container section">

@@ -2,11 +2,11 @@
 
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Heart, House, LayoutGrid, Search, ShoppingCart, UserRound, Package, ChevronRight,
+  Heart, House, LayoutGrid, Search, ShoppingCart, UserRound, Package, ChevronRight, Menu, X, TimerReset, Ticket, ShieldCheck, Store, ShoppingBag,
 } from 'lucide-react';
 import { StoreContext, type AuthMode, type StoreContextValue } from './StoreContext';
 import AuthForm from './AuthForm';
-import { AppLink, AvatarImage, Logo, Modal, ThemeDecor } from './ui';
+import { AppLink, AvatarImage, CategoryIcon, Logo, Modal, ThemeDecor } from './ui';
 import HomePage from './pages/HomePage';
 import ListingPage from './pages/ListingPage';
 import ProductPage from './pages/ProductPage';
@@ -36,6 +36,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
   const [wishlist, setWishlist] = useState<number[]>([]);
   const [wishlistLoaded, setWishlistLoaded] = useState(false);
   const [auth, setAuth] = useState<{ open: boolean; mode: AuthMode; next: string | null }>({ open: false, mode: 'login', next: null });
+  const [menuOpen, setMenuOpen] = useState(false);
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [dataVersion, setDataVersion] = useState(0);
   const [searchQ, setSearchQ] = useState('');
@@ -74,6 +75,24 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
   useEffect(() => {
     setSearchQ(path === '/search' ? query.get('q') || '' : '');
   }, [path, query]);
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [route]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMenuOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = prev;
+    };
+  }, [menuOpen]);
 
   const refreshUser = useCallback(async () => {
     try {
@@ -463,6 +482,15 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
 
         <header className="site-header">
           <div className="container header-inner">
+            <button
+              type="button"
+              className="icon-btn menu-btn"
+              onClick={() => setMenuOpen(true)}
+              aria-label="Open menu"
+              aria-expanded={menuOpen}
+            >
+              <Menu size={22} />
+            </button>
             <Logo />
             <nav className="desktop-nav" aria-label="Main">
               <AppLink href="/search" className={path === '/search' && !query.get('flash') && !query.get('new') ? 'active' : ''}>Shop</AppLink>
@@ -481,7 +509,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
               }}
             >
               <Search size={17} />
-              <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Search perfume, bags, watches…" aria-label="Search products" />
+              <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Search products, bags, watches…" aria-label="Search products" />
               <button type="submit" aria-label="Search"><ChevronRight size={17} /></button>
             </form>
             <div className="header-actions">
@@ -507,6 +535,49 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
             </div>
           </div>
         </header>
+
+        {menuOpen && (
+          <div className="menu-backdrop" role="presentation" onClick={() => setMenuOpen(false)}>
+            <aside className="menu-drawer" role="dialog" aria-modal="true" aria-label="Menu" onClick={(e) => e.stopPropagation()}>
+              <div className="menu-head">
+                <strong>Menu</strong>
+                <button type="button" className="icon-btn" onClick={() => setMenuOpen(false)} aria-label="Close menu"><X size={20} /></button>
+              </div>
+              <div className="menu-scroll">
+                <AppLink href="/wishlist" className="menu-link">
+                  <Heart size={19} /> Wishlist
+                  {wishlist.length > 0 && <span className="menu-count">{wishlist.length}</span>}
+                </AppLink>
+                {categories.length > 0 && (
+                  <>
+                    <div className="menu-label"><span>Our categories</span><AppLink href="/categories">See all</AppLink></div>
+                    {categories.map((c) => (
+                      <AppLink key={c.id} href={`/category/${c.slug}`} className="menu-link">
+                        <CategoryIcon name={c.icon} size={19} /> {c.name}
+                      </AppLink>
+                    ))}
+                  </>
+                )}
+                <div className="menu-label"><span>More</span></div>
+                <AppLink href="/search?flash=1" className="menu-link"><TimerReset size={19} /> Flash Sales</AppLink>
+                <AppLink href="/search?new=1" className="menu-link"><ShoppingBag size={19} /> New Arrivals</AppLink>
+                <AppLink href="/vouchers" className="menu-link"><Ticket size={19} /> Vouchers</AppLink>
+                <AppLink href="/orders" className="menu-link"><Package size={19} /> Track my order</AppLink>
+                <AppLink href="/help" className="menu-link"><ShieldCheck size={19} /> Help &amp; support</AppLink>
+                <AppLink href="/vendor" className="menu-link"><Store size={19} /> Sell on Omniseller</AppLink>
+                <div className="menu-foot">
+                  {user ? (
+                    <AppLink href="/account" className="btn btn-primary btn-block">Go to my account</AppLink>
+                  ) : (
+                    <button type="button" className="btn btn-primary btn-block" onClick={() => { setMenuOpen(false); openAuth('login'); }}>
+                      Sign in or create account
+                    </button>
+                  )}
+                </div>
+              </div>
+            </aside>
+          </div>
+        )}
 
         <main className="site-main">
           <div key={route} className="page-enter">{page}</div>
