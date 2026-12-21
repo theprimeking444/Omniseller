@@ -1,0 +1,882 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ArrowRight, Ban, Boxes, CircleAlert, CircleCheck, Clock, CreditCard, Image as ImageIcon, LayoutDashboard, LayoutGrid, MapPin, MessageSquareText, Palette, Pencil, Plus, ReceiptText, RefreshCw, Search, Settings, ShieldCheck, Store, Ticket, Trash2, Users,
+} from 'lucide-react';
+import { useStore } from '../StoreContext';
+import AuthForm from '../AuthForm';
+import { Alert, AppLink, AvatarImage, EmptyState, ProductImage, Spinner, StatusPill } from '../ui';
+import { BannerModal, CategoryModal, PickupModal, ProductModal, VoucherModal } from './AdminModals';
+import { NEXT_STATUSES, formatDate, formatDateTime, formatTime, naira, pickupHours } from '@/lib/format';
+import { THEMES } from '@/lib/themes';
+import type { Banner, Category, Order, PickupPoint, Product, Review, Voucher } from '@/lib/types';
+
+type Stats = {
+  sales: number; testSales: number; paidOrders: number; totalOrders: number; pendingOrders: number; readyOrders: number;
+  customers: number; vendors: number; liveProducts: number; sampleProducts: number; pendingProducts: number; lowStock: number;
+  demoReviews: number; realReviews: number;
+  salesByDay: { date: string; label: string; sales: number; orders: number }[];
+  ordersByStatus: { status: string; n: number }[];
+  topProducts: { title: string; qty: number; revenue: number }[];
+  recentOrders: Order[];
+};
+type AdminCustomer = { id: number; name: string; email: string; phone: string | null; picture: string | null; active: number; created_at: string; order_count: number; spend: number; last_order: string | null };
+type AdminVendor = { id: number; name: string; email: string; phone: string | null; active: number; created_at: string; product_count: number; pending_count: number; live_count: number; order_count: number; revenue: number };
+type AdminReview = Review & { product_title: string; product_slug: string; product_sample: number };
+
+type ModalState =
+  | { type: 'product'; item: Product | null }
+  | { type: 'category'; item: Category | null }
+  | { type: 'banner'; item: Banner | null }
+  | { type: 'voucher'; item: Voucher | null }
+  | { type: 'pickup'; item: PickupPoint | null }
+  | null;
+
+const TABS: { id: string; label: string; icon: React.ComponentType<{ size?: number | string }> }[] = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'products', label: 'Products', icon: Boxes },
+  { id: 'categories', label: 'Categories', icon: LayoutGrid },
+  { id: 'banners', label: 'Banners', icon: ImageIcon },
+  { id: 'themes', label: 'Themes', icon: Palette },
+  { id: 'vouchers', label: 'Vouchers', icon: Ticket },
+  { id: 'orders', label: 'Orders', icon: ReceiptText },
+  { id: 'vendors', label: 'Vendors', icon: Store },
+  { id: 'customers', label: 'Customers', icon: Users },
+  { id: 'reviews', label: 'Reviews', icon: MessageSquareText },
+  { id: 'pickup', label: 'Pickup points', icon: MapPin },
+  { id: 'settings', label: 'Demo & keys', icon: Settings },
+];
+
+function payLabel(status: string): string {
+  if (status === 'paid') return 'Paid';
+  if (status === 'test') return 'Test payment';
+  if (status === 'refunded') return 'Refunded';
+  if (status === 'failed') return 'Payment failed';
+  return 'Payment pending';
+}
+
+function payTone(status: string): string {
+  if (status === 'paid') return 'pay-paid';
+  if (status === 'test') return 'pay-test';
+  if (status === 'pending') return 'pay-pending';
+  if (status === 'failed') return 'pay-failed';
+  return 'pay-refunded';
+}
+
+function AdminOrderRow({ order, onUpdated }: { order: Order; onUpdated: () => void }) {
+  const { toast } = useStore();
+  const [next, setNext] = useState('');
+  const [busy, setBusy] = useState(false);
+  const options = NEXT_STATUSES[order.status] || [];
+
+  async function update() {
+    if (!next) return;
+    if ((next === 'Cancelled' || next === 'Refunded') && !window.confirm(`Mark ${order.order_ref} as ${next}? ${next === 'Cancelled' ? 'Reserved stock and voucher use will be released.' : 'This records the refund on the order.'}`)) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/orders/${order.id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ status: next }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not update the order.', 'error');
+        return;
+      }
+      toast(`${order.order_ref} moved to “${next}”.`);
+      setNext('');
+      onUpdated();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <article className="admin-order-row">
+      <div className="admin-order-head">
+        <div>
+          <strong>{order.order_ref}</strong>
+          <span>{formatDate(order.created_at)} · {order.customer_name} · {order.customer_phone}</span>
+        </div>
+        <div className="order-badges">
+          <StatusPill status={order.status} />
+          <span className={`pay-chip ${payTone(order.payment_status)}`}>{payLabel(order.payment_status)}</span>
+        </div>
+      </div>
+      <div className="admin-order-body">
+        <div className="admin-order-items">
+          {(order.items || []).map((i) => (
+            <div key={i.id} className="admin-order-item">
+              <span className="mini-cart-thumb"><ProductImage src={i.image} alt={i.title} /></span>
+              <span>{i.title} {[i.size, i.color].filter(Boolean).length ? `(${[i.size, i.color].filter(Boolean).join(', ')})` : ''} × {i.qty}</span>
+              <strong>{naira(i.price * i.qty)}</strong>
+            </div>
+          ))}
+        </div>
+        <div className="admin-order-meta">
+          <span>Pickup: <strong>{order.pickup_name}</strong></span>
+          <span>Customer: {order.customer_email}</span>
+          <span>Total: <strong>{naira(order.total)}</strong>{order.discount > 0 ? ` (voucher ${order.voucher_code}, −${naira(order.discount)})` : ''}</span>
+          <span>Order code: <strong>{order.order_code}</strong></span>
+        </div>
+      </div>
+      <div className="admin-order-actions">
+        {options.length > 0 ? (
+          <>
+            <select value={next} onChange={(e) => setNext(e.target.value)} aria-label={`Next status for ${order.order_ref}`}>
+              <option value="">Move order to…</option>
+              {options.map((s) => <option key={s} value={s}>{s}</option>)}
+            </select>
+            <button type="button" className="btn btn-dark btn-sm" disabled={!next || busy} onClick={update}>{busy ? <Spinner size={15} /> : <ArrowRight size={15} />} Update</button>
+          </>
+        ) : (
+          <span className="muted small">Final status. No more steps.</span>
+        )}
+        <details className="admin-order-history">
+          <summary>History ({(order.events || []).length})</summary>
+          <div>
+            {(order.events || []).map((ev) => (
+              <p key={ev.id}><strong>{ev.status}</strong> · {formatDateTime(ev.created_at)}<br /><span>{ev.note}</span></p>
+            ))}
+          </div>
+        </details>
+      </div>
+    </article>
+  );
+}
+
+export default function AdminPage() {
+  const { user, authReady, refreshUser, refreshConfig, theme, config, toast, bump, categories: storeCategories, refreshCategories, logout } = useStore();
+  const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const [tab, setTab] = useState('overview');
+  const [stats, setStats] = useState<Stats | null>(null);
+  const [products, setProducts] = useState<Product[]>([]);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [banners, setBanners] = useState<Banner[]>([]);
+  const [vouchers, setVouchers] = useState<Voucher[]>([]);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [vendors, setVendors] = useState<AdminVendor[]>([]);
+  const [customers, setCustomers] = useState<AdminCustomer[]>([]);
+  const [reviews, setReviews] = useState<AdminReview[]>([]);
+  const [pickups, setPickups] = useState<PickupPoint[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [loadError, setLoadError] = useState('');
+  const [modal, setModal] = useState<ModalState>(null);
+  const [productSearch, setProductSearch] = useState('');
+  const [productFilter, setProductFilter] = useState('all');
+  const [orderSearch, setOrderSearch] = useState('');
+  const [orderFilter, setOrderFilter] = useState('all');
+  const [reviewFilter, setReviewFilter] = useState('all');
+  const [busyId, setBusyId] = useState('');
+  const [themeBusy, setThemeBusy] = useState('');
+
+  const loadAll = useCallback(async () => {
+    setLoading(true);
+    setLoadError('');
+    try {
+      const urls = [
+        '/api/admin/stats', '/api/products?all=1&limit=200', '/api/categories?all=1', '/api/banners?all=1', '/api/vouchers?all=1',
+        '/api/admin/orders', '/api/admin/vendors', '/api/admin/customers', '/api/admin/reviews', '/api/pickup-points?all=1',
+      ];
+      const responses = await Promise.all(urls.map((u) => fetch(u, { cache: 'no-store' }).then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }))));
+      if (responses.some((r) => !r.ok)) {
+        const bad = responses.find((r) => !r.ok);
+        throw new Error(bad?.data?.error || 'We could not load the admin data.');
+      }
+      const [s, p, c, b, v, o, ve, cu, re, pk] = responses.map((r) => r.data);
+      setStats(s);
+      setProducts(p.products || []);
+      setCategories(c.categories || []);
+      setBanners(b.banners || []);
+      setVouchers(v.vouchers || []);
+      setOrders(o.orders || []);
+      setVendors(ve.vendors || []);
+      setCustomers(cu.customers || []);
+      setReviews(re.reviews || []);
+      setPickups(pk.points || []);
+    } catch (error) {
+      setLoadError(error instanceof Error ? error.message : 'We could not load the admin data.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (user?.role === 'admin') loadAll();
+  }, [user, loadAll]);
+
+  async function afterChange() {
+    bump();
+    await loadAll();
+  }
+
+  async function switchTheme(id: string) {
+    if (id === theme) return;
+    setThemeBusy(id);
+    try {
+      const res = await fetch('/api/settings', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ theme: id }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not switch the theme.', 'error');
+        return;
+      }
+      await refreshConfig();
+      bump();
+      toast(`Storefront theme switched to ${THEMES.find((t) => t.id === id)?.name || id}.`);
+      setTab('themes');
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setThemeBusy('');
+    }
+  }
+
+  async function quickProduct(id: number, body: Record<string, unknown>, message: string) {
+    setBusyId(`product-${id}`);
+    try {
+      const res = await fetch(`/api/products/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not update the product.', 'error');
+        return;
+      }
+      toast(message);
+      await afterChange();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function approveProduct(p: Product) {
+    await quickProduct(p.id, { status: 'approved' }, `“${p.title}” is now live.`);
+  }
+
+  async function rejectProduct(p: Product) {
+    const reason = window.prompt(`Why is “${p.title}” being rejected? The vendor will see this.`, 'Please add clearer photos and more detail in the description.');
+    if (reason === null) return;
+    await quickProduct(p.id, { status: 'rejected', reject_reason: reason.trim() || 'This listing needs changes before it can go live.' }, `“${p.title}” was rejected and the vendor can edit it.`);
+  }
+
+  async function removeProduct(p: Product) {
+    if (!window.confirm(`Delete “${p.title}”? Existing orders keep their item details, but the product page and its reviews are removed.`)) return;
+    setBusyId(`product-${p.id}`);
+    try {
+      const res = await fetch(`/api/products/${p.id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not delete the product.', 'error');
+        return;
+      }
+      toast('Product deleted.');
+      await afterChange();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function deleteRow(url: string, message: string, idKey: string) {
+    setBusyId(idKey);
+    try {
+      const res = await fetch(url, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not delete this item.', 'error');
+        return;
+      }
+      toast(message);
+      if (url.startsWith('/api/categories')) await refreshCategories();
+      await afterChange();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function toggleUser(id: number, active: boolean, name: string, kind: 'customer' | 'vendor') {
+    if (active && !window.confirm(`${active ? 'Reactivate' : 'Suspend'} ${name}? ${active ? '' : 'They will be signed out and cannot sign in.'}`)) return;
+    if (!active && !window.confirm(`Reactivate ${name}?`)) return;
+    setBusyId(`user-${id}`);
+    try {
+      const res = await fetch(`/api/admin/users/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !active }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not update this account.', 'error');
+        return;
+      }
+      toast(`${name} is now ${!active ? 'active' : 'suspended'}.`);
+      await afterChange();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function deleteDemo() {
+    if (!window.confirm('Delete all demo data? This permanently removes every Sample listing and every demo review. Live products, real reviews, accounts and orders are not touched.')) return;
+    setBusyId('demo');
+    try {
+      const res = await fetch('/api/admin/demo-data', { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not delete the demo data.', 'error');
+        return;
+      }
+      toast(`Removed ${data.removedProducts} sample products and ${data.removedReviews} demo reviews.`);
+      await refreshCategories();
+      await afterChange();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  const filteredProducts = useMemo(() => {
+    const q = productSearch.trim().toLowerCase();
+    return products.filter((p) => {
+      if (productFilter === 'live' && p.is_sample) return false;
+      if (productFilter === 'sample' && !p.is_sample) return false;
+      if (productFilter === 'pending' && p.status !== 'pending') return false;
+      if (productFilter === 'rejected' && p.status !== 'rejected') return false;
+      if (q && !`${p.title} ${p.category_name || ''} ${p.vendor_name || ''}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [products, productSearch, productFilter]);
+
+  const filteredOrders = useMemo(() => {
+    const q = orderSearch.trim().toLowerCase();
+    return orders.filter((o) => {
+      if (orderFilter !== 'all' && o.status !== orderFilter) return false;
+      if (q && !`${o.order_ref} ${o.customer_name} ${o.customer_email} ${o.customer_phone}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [orders, orderSearch, orderFilter]);
+
+  const filteredReviews = useMemo(() => {
+    return reviews.filter((r) => (reviewFilter === 'demo' ? r.is_demo : reviewFilter === 'real' ? !r.is_demo : true));
+  }, [reviews, reviewFilter]);
+
+  if (!authReady) return <div className="container page-pad"><div className="sk sk-line" style={{ width: '100%', height: 260 }} /></div>;
+
+  if (!user) {
+    return (
+      <div className="container page-pad">
+        <div className="page-head center">
+          <span className="eyebrow">Staff only</span>
+          <h1>Admin sign-in</h1>
+          <p>Use the admin account. Admin accounts are created from the server settings on first start and cannot be self-registered.</p>
+        </div>
+        <div className="account-auth-card" data-reveal>
+          <AuthForm mode={authMode} onModeChange={setAuthMode} next="/admin" showHeading={false} onSuccess={async (u) => { await refreshUser(); bump(); toast(u.role === 'admin' ? 'Signed in to the admin dashboard.' : 'That account does not have admin access.', u.role === 'admin' ? 'ok' : 'error'); }} />
+        </div>
+      </div>
+    );
+  }
+
+  if (user.role !== 'admin') {
+    return (
+      <div className="container page-pad">
+        <EmptyState
+          icon={<ShieldCheck size={30} />}
+          title="Admin access only"
+          text={`You are signed in as ${user.email}, which is a ${user.role} account. Admin tools need an admin account.`}
+          action={<div className="inline-actions"><AppLink href="/account" className="btn btn-primary">Go to your account</AppLink><button type="button" className="btn btn-outline" onClick={logout}>Sign out</button></div>}
+        />
+      </div>
+    );
+  }
+
+  const maxSales = Math.max(1, ...(stats?.salesByDay || []).map((d) => d.sales));
+
+  return (
+    <div className="container page-pad admin-page">
+      <div className="dash-head" data-reveal>
+        <div>
+          <span className="eyebrow">Admin dashboard</span>
+          <h1>Store control room</h1>
+          <p>Manage the catalogue, themes, vouchers, orders and people. Changes to the storefront are live as soon as you save them.</p>
+        </div>
+        <div className="dash-head-actions">
+          <button type="button" className="btn btn-outline" onClick={loadAll} disabled={loading}><RefreshCw size={16} className={loading ? 'spin' : ''} /> Refresh</button>
+          <button type="button" className="btn btn-primary" onClick={() => setModal({ type: 'product', item: null })}><Plus size={17} /> Add product</button>
+        </div>
+      </div>
+
+      {loadError && <div style={{ marginBottom: 14 }}><Alert tone="error">{loadError}</Alert></div>}
+
+      <div className="dash-tabs admin-tabs">
+        {TABS.map((t) => {
+          const Icon = t.icon;
+          return <button key={t.id} type="button" className={tab === t.id ? 'on' : ''} onClick={() => setTab(t.id)}><Icon size={16} /> {t.label}</button>;
+        })}
+      </div>
+
+      {loading && !stats ? (
+        <div className="sk sk-line" style={{ height: 280 }} />
+      ) : (
+        <div className="dash-body">
+          {/* ── Overview ─────────────────────────────────────────── */}
+          {tab === 'overview' && stats && (
+            <>
+              <div className="stat-grid">
+                <div className="stat-card"><span className="stat-icon orange"><ReceiptText size={20} /></span><div><small>Total sales</small><strong>{naira(stats.sales)}</strong><em>{stats.paidOrders} paid {stats.paidOrders === 1 ? 'order' : 'orders'}{stats.testSales > 0 ? ` · includes ${naira(stats.testSales)} test payments` : ''}</em></div></div>
+                <div className="stat-card"><span className="stat-icon gold"><Clock size={20} /></span><div><small>Orders to watch</small><strong>{stats.pendingOrders + stats.readyOrders}</strong><em>{stats.pendingOrders} new · {stats.readyOrders} ready for pickup</em></div></div>
+                <div className="stat-card"><span className="stat-icon green"><Users size={20} /></span><div><small>Customers</small><strong>{stats.customers}</strong><em>{stats.vendors} vendor {stats.vendors === 1 ? 'account' : 'accounts'}</em></div></div>
+                <div className="stat-card"><span className="stat-icon dark"><Boxes size={20} /></span><div><small>Live products</small><strong>{stats.liveProducts}</strong><em>{stats.pendingProducts} pending · {stats.sampleProducts} sample</em></div></div>
+              </div>
+
+              <div className="overview-mini">
+                <button type="button" onClick={() => { setTab('products'); setProductFilter('pending'); }}><strong>{stats.pendingProducts}</strong><span>Listings waiting for approval</span></button>
+                <button type="button" onClick={() => { setTab('products'); setProductFilter('live'); }}><strong>{stats.lowStock}</strong><span>Live items with 3 or fewer in stock</span></button>
+                <button type="button" onClick={() => { setTab('reviews'); setReviewFilter('demo'); }}><strong>{stats.demoReviews}</strong><span>Demo reviews on sample listings</span></button>
+                <button type="button" onClick={() => { setTab('reviews'); setReviewFilter('real'); }}><strong>{stats.realReviews}</strong><span>Genuine customer reviews</span></button>
+              </div>
+
+              <div className="dash-two-col">
+                <section className="panel" data-reveal>
+                  <div className="panel-head"><div><h2>Sales over the last 7 days</h2><p>Paid and test-paid orders that were not cancelled or refunded.</p></div></div>
+                  <div className="bar-chart">
+                    {stats.salesByDay.map((d) => (
+                      <div className="bar-col" key={d.date} title={`${d.date}: ${naira(d.sales)} from ${d.orders} orders`}>
+                        <span className="bar-value">{d.sales > 0 ? naira(d.sales) : ''}</span>
+                        <div className="bar-track"><div className="bar-fill" style={{ height: `${Math.max(3, Math.round((d.sales / maxSales) * 100))}%` }} /></div>
+                        <span className="bar-label">{d.label}</span>
+                      </div>
+                    ))}
+                  </div>
+                </section>
+                <section className="panel" data-reveal>
+                  <div className="panel-head"><h2>Top products by sales</h2></div>
+                  {stats.topProducts.length === 0 ? (
+                    <p className="muted">No paid orders yet. Once customers order live items, your best sellers will appear here.</p>
+                  ) : (
+                    <div className="top-list">
+                      {stats.topProducts.map((t, i) => (
+                        <div key={t.title}><span className="top-rank">{i + 1}</span><div><strong>{t.title}</strong><small>{t.qty} sold</small></div><strong>{naira(t.revenue)}</strong></div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="status-breakdown">
+                    {stats.ordersByStatus.map((s) => <span key={s.status}><StatusPill status={s.status} /> {s.n}</span>)}
+                  </div>
+                </section>
+              </div>
+
+              <section className="panel" data-reveal>
+                <div className="panel-head"><div><h2>Recent orders</h2></div><button type="button" className="text-link plain" onClick={() => setTab('orders')}>Manage all orders <ArrowRight size={15} /></button></div>
+                {stats.recentOrders.length === 0 ? (
+                  <p className="muted">No orders yet. Live products can be ordered, while sample listings stay unorderable.</p>
+                ) : (
+                  <div className="recent-orders">
+                    {stats.recentOrders.map((o) => (
+                      <div key={o.id} className="recent-order-row">
+                        <div><strong>{o.order_ref}</strong><small>{o.customer_name} · {formatDate(o.created_at)}</small></div>
+                        <span>{o.pickup_name}</span>
+                        <StatusPill status={o.status} />
+                        <span className={`pay-chip ${payTone(o.payment_status)}`}>{payLabel(o.payment_status)}</span>
+                        <strong>{naira(o.total)}</strong>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
+            </>
+          )}
+
+          {/* ── Products ─────────────────────────────────────────── */}
+          {tab === 'products' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head">
+                <div><h2>Products</h2><p>Edit prices, stock and flags. Replace a sample by unticking “Sample listing” and adding real stock.</p></div>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'product', item: null })}><Plus size={16} /> Add product</button>
+              </div>
+              <div className="table-toolbar">
+                <div className="input-icon"><Search size={16} /><input value={productSearch} onChange={(e) => setProductSearch(e.target.value)} placeholder="Search products, category or vendor" aria-label="Search products" /></div>
+                <select value={productFilter} onChange={(e) => setProductFilter(e.target.value)} aria-label="Filter products">
+                  <option value="all">All listings ({products.length})</option>
+                  <option value="live">Live only ({products.filter((p) => !p.is_sample).length})</option>
+                  <option value="sample">Sample only ({products.filter((p) => p.is_sample).length})</option>
+                  <option value="pending">Pending approval ({products.filter((p) => p.status === 'pending').length})</option>
+                  <option value="rejected">Rejected ({products.filter((p) => p.status === 'rejected').length})</option>
+                </select>
+              </div>
+              {filteredProducts.length === 0 ? (
+                <div className="table-empty">No products match this view.</div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead><tr><th>Product</th><th>Category</th><th>Price</th><th>Stock</th><th>Type</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      {filteredProducts.map((p) => (
+                        <tr key={p.id}>
+                          <td>
+                            <div className="table-product">
+                              <span className="table-thumb"><ProductImage src={p.images?.[0]} alt={p.title} /></span>
+                              <div>
+                                <strong>{p.title}</strong>
+                                <small>{p.review_count ? `${p.rating} / 5 · ${p.review_count} reviews` : 'No reviews'} {p.vendor_name ? `· Vendor: ${p.vendor_name}` : ''}</small>
+                                <div className="flag-row">
+                                  {p.is_flash ? <span className="mini-flag">Flash</span> : null}
+                                  {p.is_top ? <span className="mini-flag">Top</span> : null}
+                                  {p.is_new ? <span className="mini-flag">New</span> : null}
+                                  {p.compare_at_price ? <span className="mini-flag sale">Was {naira(p.compare_at_price)}</span> : null}
+                                </div>
+                              </div>
+                            </div>
+                          </td>
+                          <td>{p.category_name}</td>
+                          <td>{naira(p.price)}</td>
+                          <td>{p.is_sample ? '—' : p.stock}</td>
+                          <td>{p.is_sample ? <span className="prod-pill prod-pending">Sample</span> : <span className="prod-pill prod-live">Live</span>}</td>
+                          <td>
+                            <span className={`prod-pill ${p.status === 'approved' ? 'prod-live' : p.status === 'pending' ? 'prod-pending' : 'prod-rejected'}`}>{p.status === 'approved' ? 'Approved' : p.status === 'pending' ? 'Pending' : 'Rejected'}</span>
+                            {p.status === 'rejected' && p.reject_reason && <small className="reject-reason">{p.reject_reason}</small>}
+                          </td>
+                          <td>
+                            <div className="table-actions">
+                              <button type="button" className="btn btn-outline btn-xs" onClick={() => setModal({ type: 'product', item: p })}><Pencil size={14} /> Edit</button>
+                              {p.status !== 'approved' && <button type="button" className="btn btn-dark btn-xs" disabled={busyId === `product-${p.id}`} onClick={() => approveProduct(p)}><CircleCheck size={14} /> Approve</button>}
+                              {p.status === 'pending' && <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `product-${p.id}`} onClick={() => rejectProduct(p)}><Ban size={14} /> Reject</button>}
+                              <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `product-${p.id}`} onClick={() => removeProduct(p)}><Trash2 size={14} /> Delete</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Categories ───────────────────────────────────────── */}
+          {tab === 'categories' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head">
+                <div><h2>Categories</h2><p>Round icons on the home page, in the same order as the sort numbers here. A category with products cannot be removed until its products are moved.</p></div>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'category', item: null })}><Plus size={16} /> Add category</button>
+              </div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead><tr><th>Category</th><th>Link</th><th>Products</th><th>Sort</th><th>Visible</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    {categories.map((c) => (
+                      <tr key={c.id}>
+                        <td><strong>{c.name}</strong></td>
+                        <td><code>/category/{c.slug}</code></td>
+                        <td>{products.filter((p) => p.category_id === c.id).length}</td>
+                        <td>{c.sort}</td>
+                        <td>{c.active ? 'Yes' : 'No'}</td>
+                        <td>
+                          <div className="table-actions">
+                            <button type="button" className="btn btn-outline btn-xs" onClick={() => setModal({ type: 'category', item: c })}><Pencil size={14} /> Edit</button>
+                            <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `category-${c.id}`} onClick={() => { if (window.confirm(`Remove the category “${c.name}”?`)) deleteRow(`/api/categories/${c.id}`, 'Category removed.', `category-${c.id}`); }}><Trash2 size={14} /> Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {/* ── Banners ──────────────────────────────────────────── */}
+          {tab === 'banners' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head">
+                <div><h2>Promo banners</h2><p>Customers see the hero for the active theme only. It shows one banner at a time and slides through the active ones for that theme.</p></div>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'banner', item: null })}><Plus size={16} /> Add banner</button>
+              </div>
+              <div className="banner-admin-grid">
+                {banners.map((b) => (
+                  <article key={b.id} className="banner-admin-card">
+                    <div className={`banner-preview tone-${b.tone}`}>
+                      <small>{b.eyebrow}</small>
+                      <strong>{b.title}</strong>
+                      <span>{b.subtitle}</span>
+                      <em>{b.cta_label} →</em>
+                    </div>
+                    <div className="banner-admin-meta">
+                      <div><span className="mini-flag">{THEMES.find((t) => t.id === b.theme)?.name || b.theme}</span><span className={`prod-pill ${b.active ? 'prod-live' : 'prod-rejected'}`}>{b.active ? 'Active' : 'Off'}</span><small>Sort {b.sort} · link {b.cta_link}</small></div>
+                      <div className="table-actions">
+                        <button type="button" className="btn btn-outline btn-xs" onClick={() => setModal({ type: 'banner', item: b })}><Pencil size={14} /> Edit</button>
+                        <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `banner-${b.id}`} onClick={() => { if (window.confirm('Delete this banner?')) deleteRow(`/api/banners/${b.id}`, 'Banner deleted.', `banner-${b.id}`); }}><Trash2 size={14} /> Delete</button>
+                      </div>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ── Themes ───────────────────────────────────────────── */}
+          {tab === 'themes' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head"><div><h2>Seasonal theme</h2><p>The active theme changes the top strip message, hero banners, gentle background accents and — at Christmas — falling snow. Motion respects the visitor’s reduced-motion setting.</p></div></div>
+              <div className="theme-grid">
+                {THEMES.map((t) => {
+                  const active = t.id === theme;
+                  return (
+                    <article key={t.id} className={`theme-card${active ? ' on' : ''}`}>
+                      <div className="theme-symbol" style={{ background: `${t.accent}18`, color: t.accent }}>{t.name.charAt(0)}</div>
+                      <div className="theme-card-body">
+                        <div className="theme-title"><h3>{t.name}</h3>{active && <span className="prod-pill prod-live">Active now</span>}</div>
+                        <p>{t.blurb}</p>
+                        <small>“{t.greeting}” · {banners.filter((b) => b.theme === t.id && b.active).length} active banner{banners.filter((b) => b.theme === t.id && b.active).length === 1 ? '' : 's'}</small>
+                      </div>
+                      <button type="button" className={`btn btn-sm ${active ? 'btn-outline' : 'btn-primary'}`} disabled={active || themeBusy === t.id} onClick={() => switchTheme(t.id)}>
+                        {themeBusy === t.id ? <Spinner size={15} /> : active ? <CircleCheck size={15} /> : null} {active ? 'In use' : 'Switch to this theme'}
+                      </button>
+                    </article>
+                  );
+                })}
+              </div>
+            </section>
+          )}
+
+          {/* ── Vouchers ─────────────────────────────────────────── */}
+          {tab === 'vouchers' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head">
+                <div><h2>Vouchers</h2><p>Active, unexpired vouchers appear on the customer Vouchers page and can be applied at checkout.</p></div>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'voucher', item: null })}><Plus size={16} /> Create voucher</button>
+              </div>
+              <div className="table-wrap">
+                <table className="data-table">
+                  <thead><tr><th>Code</th><th>Discount</th><th>Minimum spend</th><th>Used</th><th>Expires</th><th>Status</th><th>Actions</th></tr></thead>
+                  <tbody>
+                    {vouchers.map((v) => (
+                      <tr key={v.id}>
+                        <td><strong>{v.code}</strong><small className="block-small">{v.description}</small></td>
+                        <td>{v.type === 'percent' ? `${v.value}%${v.max_discount ? ` (max ${naira(v.max_discount)})` : ''}` : naira(v.value)}</td>
+                        <td>{v.min_spend > 0 ? naira(v.min_spend) : 'None'}</td>
+                        <td>{v.used}{v.usage_limit ? ` / ${v.usage_limit}` : ''}</td>
+                        <td>{v.expires_at ? formatDate(v.expires_at) : 'No expiry'}</td>
+                        <td><span className={`prod-pill ${v.active ? 'prod-live' : 'prod-rejected'}`}>{v.active ? 'Active' : 'Off'}</span></td>
+                        <td>
+                          <div className="table-actions">
+                            <button type="button" className="btn btn-outline btn-xs" onClick={() => setModal({ type: 'voucher', item: v })}><Pencil size={14} /> Edit</button>
+                            <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `voucher-${v.id}`} onClick={() => { if (window.confirm(`Delete voucher ${v.code}? Orders that used it keep their discount.`)) deleteRow(`/api/vouchers/${v.id}`, 'Voucher deleted.', `voucher-${v.id}`); }}><Trash2 size={14} /> Delete</button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          )}
+
+          {/* ── Orders ───────────────────────────────────────────── */}
+          {tab === 'orders' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head"><div><h2>Orders</h2><p>Move an order through Placed → Confirmed → Ready for pickup → Collected. Cancelling or refunding an order releases its reserved stock and voucher use once.</p></div></div>
+              <div className="table-toolbar">
+                <div className="input-icon"><Search size={16} /><input value={orderSearch} onChange={(e) => setOrderSearch(e.target.value)} placeholder="Search order ref, customer, email or phone" aria-label="Search orders" /></div>
+                <select value={orderFilter} onChange={(e) => setOrderFilter(e.target.value)} aria-label="Filter orders by status">
+                  <option value="all">All statuses ({orders.length})</option>
+                  {['Placed', 'Confirmed', 'Ready for pickup', 'Collected', 'Cancelled', 'Refunded'].map((s) => <option key={s} value={s}>{s} ({orders.filter((o) => o.status === s).length})</option>)}
+                </select>
+              </div>
+              {filteredOrders.length === 0 ? (
+                <div className="table-empty">No orders match this view.</div>
+              ) : (
+                <div className="admin-order-list">
+                  {filteredOrders.map((o) => <AdminOrderRow key={`${o.id}-${o.status}`} order={o} onUpdated={afterChange} />)}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Vendors ──────────────────────────────────────────── */}
+          {tab === 'vendors' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head"><div><h2>Vendors</h2><p>Vendors add goods from their own dashboard. Their new and edited listings wait for approval on the Products tab.</p></div></div>
+              {vendors.length === 0 ? (
+                <div className="table-empty">No vendor accounts yet. Vendors register from the “Sell on Omniseller” page.</div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead><tr><th>Vendor</th><th>Contact</th><th>Listings</th><th>Orders</th><th>Sales from their items</th><th>Account</th></tr></thead>
+                    <tbody>
+                      {vendors.map((v) => (
+                        <tr key={v.id}>
+                          <td><strong>{v.name}</strong><small className="block-small">Joined {formatDate(v.created_at)}</small></td>
+                          <td>{v.email}<small className="block-small">{v.phone || 'No phone'}</small></td>
+                          <td>{v.live_count} live · {v.pending_count} pending<small className="block-small">{v.product_count} total</small></td>
+                          <td>{v.order_count}</td>
+                          <td>{naira(v.revenue)}</td>
+                          <td>
+                            <span className={`prod-pill ${v.active ? 'prod-live' : 'prod-rejected'}`}>{v.active ? 'Active' : 'Suspended'}</span>
+                            <button type="button" className={`btn btn-xs ${v.active ? 'btn-ghost danger' : 'btn-outline'}`} disabled={busyId === `user-${v.id}`} onClick={() => toggleUser(v.id, Boolean(v.active), v.name, 'vendor')}>{v.active ? 'Suspend' : 'Reactivate'}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Customers ────────────────────────────────────────── */}
+          {tab === 'customers' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head"><div><h2>Customers</h2><p>Customer accounts, order counts and lifetime spend on paid or test-paid orders.</p></div></div>
+              {customers.length === 0 ? (
+                <div className="table-empty">No customer accounts yet.</div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead><tr><th>Customer</th><th>Contact</th><th>Orders</th><th>Spend</th><th>Joined</th><th>Account</th></tr></thead>
+                    <tbody>
+                      {customers.map((c) => (
+                        <tr key={c.id}>
+                          <td><div className="table-person"><AvatarImage src={c.picture} name={c.name} size={32} /><strong>{c.name}</strong></div></td>
+                          <td>{c.email}<small className="block-small">{c.phone || 'No phone'}</small></td>
+                          <td>{c.order_count}{c.last_order ? <small className="block-small">Last {formatDate(c.last_order)}</small> : null}</td>
+                          <td>{naira(c.spend)}</td>
+                          <td>{formatDate(c.created_at)}</td>
+                          <td>
+                            <span className={`prod-pill ${c.active ? 'prod-live' : 'prod-rejected'}`}>{c.active ? 'Active' : 'Suspended'}</span>
+                            <button type="button" className={`btn btn-xs ${c.active ? 'btn-ghost danger' : 'btn-outline'}`} disabled={busyId === `user-${c.id}`} onClick={() => toggleUser(c.id, Boolean(c.active), c.name, 'customer')}>{c.active ? 'Suspend' : 'Reactivate'}</button>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Reviews ──────────────────────────────────────────── */}
+          {tab === 'reviews' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head"><div><h2>Reviews</h2><p>Demo reviews exist only on sample listings. Genuine reviews come from customers who collected an order. Deleting a genuine review lets that customer review the item again.</p></div></div>
+              <div className="table-toolbar">
+                <div className="chip-row flush">
+                  {[['all', `All (${reviews.length})`], ['demo', `Demo (${reviews.filter((r) => r.is_demo).length})`], ['real', `Genuine (${reviews.filter((r) => !r.is_demo).length})`]].map(([val, label]) => (
+                    <button key={val} type="button" className={`chip${reviewFilter === val ? ' on' : ''}`} onClick={() => setReviewFilter(val)}>{label}</button>
+                  ))}
+                </div>
+              </div>
+              {filteredReviews.length === 0 ? (
+                <div className="table-empty">No reviews in this view.</div>
+              ) : (
+                <div className="admin-review-list">
+                  {filteredReviews.map((r) => (
+                    <article key={r.id} className="admin-review-card">
+                      <div className="admin-review-head">
+                        <div>
+                          <AppLink href={`/product/${r.product_slug}`} className="inline-link"><strong>{r.product_title}</strong></AppLink>
+                          <span>{r.author_name} · {formatDate(r.created_at)}</span>
+                        </div>
+                        <div className="admin-review-tags">
+                          {r.is_demo ? <span className="demo-tag">Demo review</span> : <span className="prod-pill prod-live">Genuine customer</span>}
+                          <span className="rating-badge">{r.rating} out of 5</span>
+                        </div>
+                      </div>
+                      <p>{r.body}</p>
+                      {r.photos?.length > 0 && <div className="review-photos">{r.photos.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="Review photo" /></a>)}</div>}
+                      <div className="admin-review-foot">
+                        <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `review-${r.id}`} onClick={() => { if (window.confirm(r.is_demo ? 'Delete this demo review?' : 'Delete this customer review? The customer will be able to submit a new one.')) deleteRow(`/api/admin/reviews/${r.id}`, 'Review deleted.', `review-${r.id}`); }}><Trash2 size={14} /> Delete review</button>
+                      </div>
+                    </article>
+                  ))}
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Pickup points ────────────────────────────────────── */}
+          {tab === 'pickup' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head">
+                <div><h2>Pickup points</h2><p>Customers choose one of the active points at checkout. Changing an address or hours here does not change orders that were already placed.</p></div>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'pickup', item: null })}><Plus size={16} /> Add pickup point</button>
+              </div>
+              <div className="pickup-admin-grid">
+                {pickups.map((p) => (
+                  <article key={p.id} className="pickup-admin-card">
+                    <div className="pickup-admin-head">
+                      <span className="quick-icon"><MapPin size={20} /></span>
+                      <div><strong>{p.name}</strong><span className={`prod-pill ${p.active ? 'prod-live' : 'prod-rejected'}`}>{p.active ? 'Active' : 'Hidden'}</span></div>
+                    </div>
+                    <p>{p.address}</p>
+                    <ul>
+                      <li><strong>{p.weekday_label}:</strong> {formatTime(p.weekday_open)} to {formatTime(p.weekday_close)}</li>
+                      <li><strong>{p.saturday_label}:</strong> {formatTime(p.saturday_open)} to {formatTime(p.saturday_close)}</li>
+                    </ul>
+                    <div className="table-actions">
+                      <button type="button" className="btn btn-outline btn-xs" onClick={() => setModal({ type: 'pickup', item: p })}><Pencil size={14} /> Edit</button>
+                      <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `pickup-${p.id}`} onClick={() => { if (window.confirm(`Remove “${p.name}”? Existing orders keep their pickup details.`)) deleteRow(`/api/pickup-points/${p.id}`, 'Pickup point removed.', `pickup-${p.id}`); }}><Trash2 size={14} /> Delete</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {/* ── Demo data and keys ───────────────────────────────── */}
+          {tab === 'settings' && (
+            <>
+              <div className="dash-two-col">
+                <section className="panel" data-reveal>
+                  <div className="panel-head"><div><h2>Demo data</h2><p>Sample listings and demo reviews are for previewing the design. They are never shown as real customer testimonials.</p></div></div>
+                  <div className="demo-counts">
+                    <div><strong>{products.filter((p) => p.is_sample).length}</strong><span>Sample listings</span></div>
+                    <div><strong>{reviews.filter((r) => r.is_demo).length}</strong><span>Demo reviews</span></div>
+                    <div><strong>{products.filter((p) => !p.is_sample).length}</strong><span>Live listings kept</span></div>
+                  </div>
+                  <ul className="plain-list">
+                    <li>Deleting removes every product marked Sample and all demo reviews attached to them.</li>
+                    <li>Live products, genuine customer reviews, accounts, vouchers, banners, orders and pickup points stay.</li>
+                    <li>You can also replace one sample at a time: edit it, untick “Sample listing”, add real stock and save. Its demo reviews are deleted at that moment.</li>
+                  </ul>
+                  <button type="button" className="btn btn-danger btn-lg" disabled={busyId === 'demo' || products.filter((p) => p.is_sample).length === 0} onClick={deleteDemo}>
+                    {busyId === 'demo' ? <Spinner size={16} /> : <Trash2 size={17} />} Delete all demo data
+                  </button>
+                </section>
+
+                <section className="panel" data-reveal>
+                  <div className="panel-head"><div><h2>Connections &amp; keys</h2><p>Secrets live in your server environment file and are never shown in this dashboard or sent to the browser.</p></div></div>
+                  <div className="conn-row">
+                    <span className={`conn-icon ${config.paystackEnabled ? 'ok' : 'wait'}`}><CreditCard size={19} /></span>
+                    <div>
+                      <strong>Paystack payments: {config.paystackEnabled ? 'connected' : 'test mode'}</strong>
+                      <p>{config.paystackEnabled ? 'Customers pay on Paystack’s secure page. The callback and webhook confirm payment before an order moves forward.' : 'Checkout currently records a clearly marked test payment and charges no real money.'}</p>
+                      <small>Keys: <code>PAYSTACK_SECRET_KEY</code>, <code>PAYSTACK_PUBLIC_KEY</code></small>
+                    </div>
+                  </div>
+                  <div className="conn-row">
+                    <span className="conn-icon ok"><ShieldCheck size={19} /></span>
+                    <div>
+                      <strong>Database: SQLite</strong>
+                      <p>Products, accounts, orders, reviews and settings are stored in one database file. Back it up by copying the <code>data</code> folder. Set <code>DATA_DIR</code> to move the folder, or <code>DATABASE_PATH</code> to move only the database file.</p>
+                      <small>Public app address: <code>NEXT_PUBLIC_APP_URL</code> (used for Paystack callbacks).</small>
+                    </div>
+                  </div>
+                  <Alert tone="info">Admin passwords are not hard-coded. The first admin is created from <code>ADMIN_EMAIL</code> and <code>ADMIN_PASSWORD</code> in your environment file, and you can change your password from Account → Change password.</Alert>
+                </section>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+
+      {modal?.type === 'product' && <ProductModal key={modal.item?.id || 'new'} item={modal.item} categories={categories.length ? categories : storeCategories} onClose={() => setModal(null)} onSaved={afterChange} />}
+      {modal?.type === 'category' && <CategoryModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
+      {modal?.type === 'banner' && <BannerModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
+      {modal?.type === 'voucher' && <VoucherModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
+      {modal?.type === 'pickup' && <PickupModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
+    </div>
+  );
+}

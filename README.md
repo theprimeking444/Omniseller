@@ -1,0 +1,81 @@
+# Omniseller
+
+Omniseller is a Nigerian online marketplace. Customers shop in naira, pay with Paystack or a marked test payment, and collect orders at a pickup point. Vendors add products. An admin approves products and manages the shop.
+
+## Tech
+
+- Next.js (web pages and server API routes in one app)
+- SQLite with `better-sqlite3` (one database file on disk)
+- Node 22
+
+The backend and the storefront run in one Node process. The API lives in `app/api/`. The SQLite database and uploaded photos live in the `data/` folder.
+
+## Run on your computer
+
+```bash
+npm install
+cp .env.example .env.local
+# edit .env.local: set ADMIN_EMAIL and a strong ADMIN_PASSWORD
+npm run build
+npm start
+```
+
+Open http://localhost:3000.
+
+## Environment variables
+
+| Name | What it does |
+| --- | --- |
+| `NEXT_PUBLIC_APP_URL` | Public address of the app. Paystack sends payments back to this address. |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account. It is created on first start only. Use 8+ characters. |
+| `DATA_DIR` | Folder for the SQLite database and uploads. Default `./data`. |
+| `DATABASE_PATH` | Exact SQLite file path. Optional; overrides the file name inside `DATA_DIR`. |
+| `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | Paystack keys. Leave empty to use marked test payments. |
+| `PORT` | Server port. Railway sets this for you. Local default is 3000. |
+
+## Put the code on GitHub
+
+```bash
+git add .
+git commit -m "Omniseller app"
+git branch -M main
+git remote add origin https://github.com/YOUR-NAME/omniseller.git
+git push -u origin main
+```
+
+Replace `YOUR-NAME/omniseller` with your repository. The `.env.local` file and the `data/` folder stay out of GitHub. Do not commit secrets.
+
+## Deploy on Railway
+
+1. Push the code to GitHub first.
+2. In Railway: **New Project → Deploy from GitHub repo** and pick the repository.
+3. Open the service → **Settings → Volumes → Add Volume**. Mount it at `/data`.
+4. Open **Variables** and add:
+   - `DATA_DIR=/data`
+   - `NEXT_PUBLIC_APP_URL=https://your-app.up.railway.app` (use the domain Railway gives you)
+   - `ADMIN_EMAIL=admin@omniseller.ng`
+   - `ADMIN_PASSWORD=<a strong password>`
+   - `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY` when you are ready for live payments
+5. Open **Settings → Networking → Generate Domain**.
+6. Copy that domain into `NEXT_PUBLIC_APP_URL` and redeploy.
+
+`railway.json` tells Railway to run `npm start` and check `/api/settings` as the health check.
+
+### Important: keep the volume
+
+Railway deletes the files on a server that has no volume. The SQLite database and uploaded photos must stay on the volume at `/data`. Without a volume, all accounts, products and orders are lost on each deploy.
+
+### Paystack webhook
+
+In your Paystack dashboard, set the webhook URL to:
+
+```
+https://your-app.up.railway.app/api/payments/webhook
+```
+
+## Admin and demo data
+
+- Sign in at `/login` with `ADMIN_EMAIL` and `ADMIN_PASSWORD`, then open `/admin`.
+- Sample listings are marked "Sample" and cannot be ordered. Demo reviews are marked "Demo review".
+- Admin → Settings → **Delete all demo data** removes all sample listings and demo reviews.
+- Change your admin password in Account → Change password.

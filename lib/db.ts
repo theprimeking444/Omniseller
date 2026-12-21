@@ -1,0 +1,334 @@
+import Database from 'better-sqlite3';
+import fs from 'node:fs';
+import path from 'node:path';
+import crypto from 'node:crypto';
+import bcrypt from 'bcryptjs';
+import { SEED_BANNERS, SEED_CATEGORIES, SEED_PICKUP_POINTS, SEED_PRODUCTS, SEED_VOUCHERS } from './seed-data';
+import { slugify } from './format';
+import type { Product, Review } from './types';
+
+const globalForDb = globalThis as unknown as { __omniDb?: Database.Database };
+
+export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
+
+function initDb(): Database.Database {
+  fs.mkdirSync(DATA_DIR, { recursive: true });
+  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  const dbPath = process.env.DATABASE_PATH || path.join(DATA_DIR, 'omniseller.db');
+  const db = new Database(dbPath);
+  db.pragma('journal_mode = WAL');
+  db.pragma('foreign_keys = ON');
+
+  db.exec(`
+    CREATE TABLE IF NOT EXISTS users (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      phone TEXT,
+      password_hash TEXT,
+      role TEXT NOT NULL DEFAULT 'customer' CHECK(role IN ('customer','vendor','admin')),
+      picture TEXT,
+      active INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS sessions (
+      token TEXT PRIMARY KEY,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      expires_at TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS categories (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      icon TEXT NOT NULL DEFAULT 'ShoppingBag',
+      sort INTEGER NOT NULL DEFAULT 0,
+      active INTEGER NOT NULL DEFAULT 1
+    );
+    CREATE TABLE IF NOT EXISTS products (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      title TEXT NOT NULL,
+      slug TEXT NOT NULL UNIQUE,
+      description TEXT NOT NULL,
+      category_id INTEGER NOT NULL REFERENCES categories(id),
+      price INTEGER NOT NULL CHECK(price >= 0),
+      compare_at_price INTEGER,
+      was_price_confirmed INTEGER NOT NULL DEFAULT 0,
+      stock INTEGER NOT NULL DEFAULT 0,
+      sizes TEXT NOT NULL DEFAULT '[]',
+      colors TEXT NOT NULL DEFAULT '[]',
+      images TEXT NOT NULL DEFAULT '[]',
+      vendor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      is_sample INTEGER NOT NULL DEFAULT 1,
+      status TEXT NOT NULL DEFAULT 'approved' CHECK(status IN ('approved','pending','rejected')),
+      reject_reason TEXT,
+      is_flash INTEGER NOT NULL DEFAULT 0,
+      is_top INTEGER NOT NULL DEFAULT 0,
+      is_new INTEGER NOT NULL DEFAULT 1,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS reviews (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      order_item_id INTEGER UNIQUE REFERENCES order_items(id) ON DELETE SET NULL,
+      author_name TEXT NOT NULL,
+      rating INTEGER NOT NULL CHECK(rating >= 1 AND rating <= 5),
+      body TEXT NOT NULL,
+      photos TEXT NOT NULL DEFAULT '[]',
+      is_demo INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS wishlist (
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      product_id INTEGER NOT NULL REFERENCES products(id) ON DELETE CASCADE,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      PRIMARY KEY (user_id, product_id)
+    );
+    CREATE TABLE IF NOT EXISTS pickup_points (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      address TEXT NOT NULL,
+      weekday_label TEXT NOT NULL DEFAULT 'Monday to Friday',
+      weekday_open TEXT NOT NULL DEFAULT '10:00',
+      weekday_close TEXT NOT NULL DEFAULT '18:00',
+      saturday_label TEXT NOT NULL DEFAULT 'Saturday',
+      saturday_open TEXT NOT NULL DEFAULT '10:00',
+      saturday_close TEXT NOT NULL DEFAULT '16:00',
+      active INTEGER NOT NULL DEFAULT 1,
+      sort INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS vouchers (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      code TEXT NOT NULL UNIQUE COLLATE NOCASE,
+      description TEXT NOT NULL DEFAULT '',
+      type TEXT NOT NULL CHECK(type IN ('percent','fixed')),
+      value INTEGER NOT NULL CHECK(value >= 0),
+      min_spend INTEGER NOT NULL DEFAULT 0,
+      max_discount INTEGER,
+      active INTEGER NOT NULL DEFAULT 1,
+      expires_at TEXT,
+      usage_limit INTEGER,
+      used INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS banners (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      eyebrow TEXT NOT NULL DEFAULT '',
+      title TEXT NOT NULL,
+      subtitle TEXT NOT NULL DEFAULT '',
+      cta_label TEXT NOT NULL DEFAULT 'Shop now',
+      cta_link TEXT NOT NULL DEFAULT '/search',
+      theme TEXT NOT NULL DEFAULT 'default',
+      tone TEXT NOT NULL DEFAULT 'orange',
+      active INTEGER NOT NULL DEFAULT 1,
+      sort INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS orders (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_ref TEXT NOT NULL UNIQUE,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE RESTRICT,
+      customer_name TEXT NOT NULL,
+      customer_email TEXT NOT NULL,
+      customer_phone TEXT NOT NULL,
+      pickup_point_id INTEGER REFERENCES pickup_points(id) ON DELETE SET NULL,
+      pickup_name TEXT NOT NULL,
+      pickup_address TEXT NOT NULL,
+      pickup_hours TEXT NOT NULL,
+      subtotal INTEGER NOT NULL,
+      discount INTEGER NOT NULL DEFAULT 0,
+      total INTEGER NOT NULL,
+      voucher_code TEXT,
+      status TEXT NOT NULL DEFAULT 'Placed' CHECK(status IN ('Placed','Confirmed','Ready for pickup','Collected','Cancelled','Refunded')),
+      order_code TEXT NOT NULL,
+      payment_status TEXT NOT NULL DEFAULT 'pending',
+      payment_ref TEXT,
+      stock_restored INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      updated_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS order_items (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      product_id INTEGER REFERENCES products(id) ON DELETE SET NULL,
+      vendor_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      title TEXT NOT NULL,
+      price INTEGER NOT NULL,
+      qty INTEGER NOT NULL CHECK(qty > 0),
+      size TEXT,
+      color TEXT,
+      image TEXT,
+      reviewed INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS order_events (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      order_id INTEGER NOT NULL REFERENCES orders(id) ON DELETE CASCADE,
+      status TEXT NOT NULL,
+      note TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS settings (
+      key TEXT PRIMARY KEY,
+      value TEXT NOT NULL
+    );
+    CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
+    CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
+    CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
+    CREATE INDEX IF NOT EXISTS idx_orders_user ON orders(user_id);
+    CREATE INDEX IF NOT EXISTS idx_order_items_order ON order_items(order_id);
+  `);
+
+  ensureAdmin(db);
+  seedIfNeeded(db);
+  return db;
+}
+
+function ensureAdmin(db: Database.Database) {
+  const existing = db.prepare("SELECT id FROM users WHERE role = 'admin' LIMIT 1").get();
+  if (existing) return;
+  const email = (process.env.ADMIN_EMAIL || 'admin@omniseller.ng').trim().toLowerCase();
+  let password = process.env.ADMIN_PASSWORD || '';
+  let generated = false;
+  if (!password || password.length < 8) {
+    password = crypto.randomBytes(9).toString('base64url');
+    generated = true;
+  }
+  const hash = bcrypt.hashSync(password, 10);
+  db.prepare("INSERT INTO users (name, email, phone, password_hash, role) VALUES (?, ?, ?, ?, 'admin')").run('Omniseller Admin', email, null, hash);
+  if (generated) {
+    fs.writeFileSync(path.join(DATA_DIR, 'admin-login.txt'), `email: ${email}\npassword: ${password}\nChange this after first login.\n`, { mode: 0o600 });
+  }
+}
+
+function uniqueSlug(db: Database.Database, base: string): string {
+  let slug = slugify(base);
+  let n = 2;
+  while (db.prepare('SELECT 1 FROM products WHERE slug = ?').get(slug)) {
+    slug = `${slugify(base)}-${n++}`;
+  }
+  return slug;
+}
+
+function seedIfNeeded(db: Database.Database) {
+  const seeded = db.prepare("SELECT value FROM settings WHERE key = 'seeded'").get() as { value: string } | undefined;
+  if (seeded) return;
+
+  const tx = db.transaction(() => {
+    const catIds = new Map<string, number>();
+    const insertCat = db.prepare('INSERT INTO categories (name, slug, icon, sort, active) VALUES (?, ?, ?, ?, 1)');
+    for (const c of SEED_CATEGORIES) {
+      const info = insertCat.run(c.name, c.slug, c.icon, c.sort);
+      catIds.set(c.slug, Number(info.lastInsertRowid));
+    }
+
+    const insertProduct = db.prepare(`
+      INSERT INTO products (title, slug, description, category_id, price, compare_at_price, was_price_confirmed, stock, sizes, colors, images, is_sample, status, is_flash, is_top, is_new, created_at, updated_at)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?, datetime('now', ?), datetime('now', ?))
+    `);
+    const insertReview = db.prepare(`
+      INSERT INTO reviews (product_id, author_name, rating, body, is_demo, created_at)
+      VALUES (?, ?, ?, ?, 1, datetime('now', ?))
+    `);
+
+    let index = 0;
+    for (const p of SEED_PRODUCTS) {
+      index++;
+      const categoryId = catIds.get(p.category);
+      if (!categoryId) throw new Error(`Unknown seed category: ${p.category}`);
+      const sample = p.isLive ? 0 : 1;
+      const compare = p.wasPriceConfirmed && p.compareAt && p.compareAt > p.price ? p.compareAt : null;
+      const ago = `-${index + 2} days`;
+      const info = insertProduct.run(
+        p.title,
+        uniqueSlug(db, p.title),
+        p.description,
+        categoryId,
+        p.price,
+        compare,
+        compare ? 1 : 0,
+        sample ? 0 : p.stock,
+        JSON.stringify(p.sizes || []),
+        JSON.stringify(p.colors || []),
+        JSON.stringify(p.images),
+        sample,
+        p.isFlash ? 1 : 0,
+        p.isTop ? 1 : 0,
+        p.isNew ? 1 : 0,
+        ago,
+        ago,
+      );
+      const productId = Number(info.lastInsertRowid);
+      if (sample && p.reviews) {
+        for (const r of p.reviews) {
+          insertReview.run(productId, r.author, r.rating, r.body, `-${r.daysAgo} days`);
+        }
+      }
+    }
+
+    const insertBanner = db.prepare('INSERT INTO banners (eyebrow, title, subtitle, cta_label, cta_link, theme, tone, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    for (const b of SEED_BANNERS) {
+      insertBanner.run(b.eyebrow, b.title, b.subtitle, b.cta_label, b.cta_link, b.theme, b.tone, b.active, b.sort);
+    }
+
+    const insertPickup = db.prepare('INSERT INTO pickup_points (name, address, weekday_label, weekday_open, weekday_close, saturday_label, saturday_open, saturday_close, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    for (const p of SEED_PICKUP_POINTS) {
+      insertPickup.run(p.name, p.address, p.weekday_label, p.weekday_open, p.weekday_close, p.saturday_label, p.saturday_open, p.saturday_close, p.active, p.sort);
+    }
+
+    const insertVoucher = db.prepare('INSERT INTO vouchers (code, description, type, value, min_spend, max_discount, active, expires_at, usage_limit, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
+    for (const v of SEED_VOUCHERS) {
+      insertVoucher.run(v.code, v.description, v.type, v.value, v.min_spend, v.max_discount, v.active, v.expires_at, v.usage_limit, v.used);
+    }
+
+    db.prepare("INSERT INTO settings (key, value) VALUES ('theme', 'christmas')").run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('seeded', '1')").run();
+  });
+  tx();
+}
+
+export function getDb(): Database.Database {
+  if (!globalForDb.__omniDb) {
+    globalForDb.__omniDb = initDb();
+  }
+  return globalForDb.__omniDb;
+}
+
+export const PRODUCT_SELECT = `
+  SELECT p.*, c.name AS category_name, c.slug AS category_slug, c.icon AS category_icon,
+    u.name AS vendor_name,
+    COALESCE((SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.product_id = p.id AND r.is_demo = p.is_sample), 0) AS rating,
+    (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id AND r.is_demo = p.is_sample) AS review_count
+  FROM products p
+  JOIN categories c ON c.id = p.category_id
+  LEFT JOIN users u ON u.id = p.vendor_id
+`;
+
+export function hydrateProduct(row: Record<string, unknown>): Product & Record<string, unknown> {
+  return {
+    ...row,
+    sizes: JSON.parse((row.sizes as string) || '[]'),
+    colors: JSON.parse((row.colors as string) || '[]'),
+    images: JSON.parse((row.images as string) || '[]'),
+    rating: Number(row.rating || 0),
+    review_count: Number(row.review_count || 0),
+  } as Product & Record<string, unknown>;
+}
+
+export function hydrateReview(row: Record<string, unknown>): Review & Record<string, unknown> {
+  return { ...row, photos: JSON.parse((row.photos as string) || '[]') } as Review & Record<string, unknown>;
+}
+
+export function getSetting(key: string, fallback = ''): string {
+  const row = getDb().prepare('SELECT value FROM settings WHERE key = ?').get(key) as { value: string } | undefined;
+  return row?.value ?? fallback;
+}
+
+export function setSetting(key: string, value: string) {
+  getDb().prepare('INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value').run(key, value);
+}
+
+export function nowSql(offsetDays = 0): string {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  return d.toISOString().slice(0, 19).replace('T', ' ');
+}

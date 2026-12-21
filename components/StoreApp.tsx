@@ -1,0 +1,598 @@
+'use client';
+
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Heart, House, LayoutGrid, Search, ShoppingCart, UserRound, Package, ChevronRight,
+} from 'lucide-react';
+import { StoreContext, type AuthMode, type StoreContextValue } from './StoreContext';
+import AuthForm from './AuthForm';
+import { AppLink, AvatarImage, Logo, Modal, ThemeDecor } from './ui';
+import HomePage from './pages/HomePage';
+import ListingPage from './pages/ListingPage';
+import ProductPage from './pages/ProductPage';
+import CartPage from './pages/CartPage';
+import CheckoutPage from './pages/CheckoutPage';
+import OrdersPage, { OrderDetailPage } from './pages/OrdersPage';
+import AccountPage from './pages/AccountPage';
+import VendorPage from './pages/VendorPage';
+import AdminPage from './pages/AdminPage';
+import { CategoriesPage, HelpPage, LoginPage, PendingReviewsPage, VouchersPage, WishlistPage } from './pages/MiscPages';
+import { getTheme } from '@/lib/themes';
+import type { CartItem, Category, Product, User } from '@/lib/types';
+
+type Toast = { id: number; message: string; tone: 'ok' | 'error' };
+
+const CART_KEY = 'omniseller_cart_v1';
+
+export default function StoreApp({ initialPath }: { initialPath: string }) {
+  const [route, setRoute] = useState(initialPath);
+  const [user, setUser] = useState<User | null>(null);
+  const [authReady, setAuthReady] = useState(false);
+  const [categories, setCategories] = useState<Category[]>([]);
+  const [theme, setTheme] = useState('christmas');
+  const [config, setConfig] = useState({ paystackEnabled: false });
+  const [cart, setCart] = useState<CartItem[]>([]);
+  const [cartLoaded, setCartLoaded] = useState(false);
+  const [wishlist, setWishlist] = useState<number[]>([]);
+  const [wishlistLoaded, setWishlistLoaded] = useState(false);
+  const [auth, setAuth] = useState<{ open: boolean; mode: AuthMode; next: string | null }>({ open: false, mode: 'login', next: null });
+  const [toasts, setToasts] = useState<Toast[]>([]);
+  const [dataVersion, setDataVersion] = useState(0);
+  const [searchQ, setSearchQ] = useState('');
+  const toastId = useRef(1);
+
+  const path = route.split('?')[0] || '/';
+  const queryString = route.split('?')[1] || '';
+  const query = useMemo(() => new URLSearchParams(queryString), [queryString]);
+  const seg = useMemo(() => path.split('/').filter(Boolean), [path]);
+
+  const bump = useCallback(() => setDataVersion((v) => v + 1), []);
+
+  const toast = useCallback((message: string, tone: 'ok' | 'error' = 'ok') => {
+    const id = toastId.current++;
+    setToasts((prev) => [...prev.slice(-3), { id, message, tone }]);
+    window.setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 3400);
+  }, []);
+
+  const navigate = useCallback((to: string, opts?: { replace?: boolean }) => {
+    if (opts?.replace) window.history.replaceState({}, '', to);
+    else window.history.pushState({}, '', to);
+    setRoute(window.location.pathname + window.location.search);
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }, []);
+
+  useEffect(() => {
+    setRoute(window.location.pathname + window.location.search);
+    const onPop = () => {
+      setRoute(window.location.pathname + window.location.search);
+      window.scrollTo({ top: 0, behavior: 'auto' });
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+
+  useEffect(() => {
+    setSearchQ(path === '/search' ? query.get('q') || '' : '');
+  }, [path, query]);
+
+  const refreshUser = useCallback(async () => {
+    try {
+      const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      setUser(data.user || null);
+    } catch {
+      setUser(null);
+    } finally {
+      setAuthReady(true);
+    }
+  }, []);
+
+  const refreshCategories = useCallback(async () => {
+    try {
+      const res = await fetch('/api/categories', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) setCategories(data.categories || []);
+    } catch {
+      /* the page can still load without categories */
+    }
+  }, []);
+
+  const refreshConfig = useCallback(async () => {
+    try {
+      const res = await fetch('/api/settings', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        if (typeof data.theme === 'string') setTheme(data.theme);
+        setConfig({ paystackEnabled: Boolean(data.paystackEnabled) });
+      }
+    } catch {
+      /* keep defaults */
+    }
+  }, []);
+
+  const refreshWishlist = useCallback(async () => {
+    try {
+      const res = await fetch('/api/wishlist', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      setWishlist(Array.isArray(data.ids) ? data.ids : []);
+    } catch {
+      /* ignore */
+    } finally {
+      setWishlistLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    refreshUser();
+    refreshCategories();
+    refreshConfig();
+  }, [refreshUser, refreshCategories, refreshConfig]);
+
+  useEffect(() => {
+    if (!user) {
+      setWishlist([]);
+      setWishlistLoaded(true);
+      return;
+    }
+    setWishlistLoaded(false);
+    refreshWishlist();
+  }, [user, refreshWishlist]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(CART_KEY);
+      const parsed = raw ? JSON.parse(raw) : [];
+      if (Array.isArray(parsed)) {
+        setCart(
+          parsed
+            .filter((i) => i && Number.isFinite(Number(i.productId)) && Number(i.qty) > 0)
+            .map((i) => ({
+              productId: Number(i.productId),
+              slug: String(i.slug || ''),
+              title: String(i.title || 'Item'),
+              price: Number(i.price) || 0,
+              image: String(i.image || ''),
+              qty: Number(i.qty),
+              size: i.size ? String(i.size) : null,
+              color: i.color ? String(i.color) : null,
+              stock: Number(i.stock) || 0,
+              isSample: Number(i.isSample) || 0,
+            })),
+        );
+      }
+    } catch {
+      /* ignore broken local cart */
+    } finally {
+      setCartLoaded(true);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!cartLoaded) return;
+    try {
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+    } catch {
+      /* storage may be unavailable in private mode */
+    }
+  }, [cart, cartLoaded]);
+
+  // Reveal cards as they scroll into view. Elements added later are picked up too.
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') {
+      document.querySelectorAll('[data-reveal]').forEach((el) => el.classList.add('is-visible'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-visible');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { rootMargin: '0px 0px -6% 0px', threshold: 0.04 },
+    );
+    const observeAll = () => document.querySelectorAll('[data-reveal]:not(.is-visible)').forEach((el) => io.observe(el));
+    observeAll();
+    const mo = new MutationObserver(observeAll);
+    mo.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      io.disconnect();
+      mo.disconnect();
+    };
+  }, []);
+
+  const cartCount = useMemo(() => cart.reduce((sum, i) => sum + i.qty, 0), [cart]);
+  const cartSubtotal = useMemo(() => cart.reduce((sum, i) => sum + i.price * i.qty, 0), [cart]);
+
+  const flyToCart = useCallback((image: string, point?: { clientX: number; clientY: number }) => {
+    if (!point || !image) return;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
+    const target = document.getElementById('cart-target');
+    if (!target) return;
+    const t = target.getBoundingClientRect();
+    const img = document.createElement('img');
+    img.src = image;
+    img.className = 'fly-item';
+    img.alt = '';
+    img.style.left = `${point.clientX - 28}px`;
+    img.style.top = `${point.clientY - 28}px`;
+    document.body.appendChild(img);
+    requestAnimationFrame(() => {
+      const dx = t.left + t.width / 2 - point.clientX;
+      const dy = t.top + t.height / 2 - point.clientY;
+      img.style.transform = `translate(${dx}px, ${dy}px) scale(0.18)`;
+      img.style.opacity = '0.15';
+    });
+    window.setTimeout(() => img.remove(), 750);
+  }, []);
+
+  const addToCart = useCallback(
+    (product: Product, opts?: { qty?: number; size?: string | null; color?: string | null }, event?: { clientX: number; clientY: number }) => {
+      if (product.is_sample) {
+        toast('This is a sample listing. It can be ordered once real stock is added.', 'error');
+        return;
+      }
+      if (product.stock <= 0) {
+        toast('This item is sold out.', 'error');
+        return;
+      }
+      const qty = Math.max(1, Math.round(opts?.qty || 1));
+      const size = opts?.size ?? null;
+      const color = opts?.color ?? null;
+      const existing = cart.find((i) => i.productId === product.id && i.size === size && i.color === color);
+      const already = existing?.qty || 0;
+      if (already + qty > product.stock) {
+        toast(`Only ${product.stock} in stock for this option.`, 'error');
+        return;
+      }
+      if (existing) {
+        setCart((prev) => prev.map((i) => (i === existing ? { ...i, qty: i.qty + qty, price: product.price, stock: product.stock } : i)));
+      } else {
+        setCart((prev) => [
+          ...prev,
+          {
+            productId: product.id,
+            slug: product.slug,
+            title: product.title,
+            price: product.price,
+            image: product.images?.[0] || '',
+            qty,
+            size,
+            color,
+            stock: product.stock,
+            isSample: product.is_sample,
+          },
+        ]);
+      }
+      toast(`${product.title} added to your cart.`);
+      flyToCart(product.images?.[0], event);
+    },
+    [cart, flyToCart, toast],
+  );
+
+  const updateQty = useCallback(
+    (productId: number, size: string | null, color: string | null, qty: number) => {
+      setCart((prev) => {
+        const item = prev.find((i) => i.productId === productId && i.size === size && i.color === color);
+        if (!item) return prev;
+        const next = Math.min(Math.max(1, Math.round(qty)), Math.max(1, item.stock || 99));
+        if (Math.round(qty) > next) toast(`Only ${next} in stock for this option.`, 'error');
+        return prev.map((i) => (i === item ? { ...i, qty: next } : i));
+      });
+    },
+    [toast],
+  );
+
+  const removeFromCart = useCallback((productId: number, size: string | null, color: string | null) => {
+    setCart((prev) => prev.filter((i) => !(i.productId === productId && i.size === size && i.color === color)));
+  }, []);
+
+  const clearCart = useCallback(() => setCart([]), []);
+
+  const toggleWishlist = useCallback(
+    async (productId: number) => {
+      if (!user) {
+        toast('Sign in to save items to your wishlist.');
+        setAuth({ open: true, mode: 'login', next: path === '/login' ? '/' : route });
+        return;
+      }
+      const exists = wishlist.includes(productId);
+      setWishlist((prev) => (exists ? prev.filter((id) => id !== productId) : [productId, ...prev]));
+      try {
+        const res = exists
+          ? await fetch(`/api/wishlist?productId=${productId}`, { method: 'DELETE' })
+          : await fetch('/api/wishlist', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ product_id: productId }) });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) throw new Error(data.error || 'Wishlist update failed');
+        setWishlist(Array.isArray(data.ids) ? data.ids : []);
+        toast(exists ? 'Removed from your wishlist.' : 'Saved to your wishlist.');
+      } catch (error) {
+        setWishlist((prev) => (exists ? [productId, ...prev] : prev.filter((id) => id !== productId)));
+        toast(error instanceof Error ? error.message : 'We could not update your wishlist.', 'error');
+      }
+    },
+    [user, wishlist, path, route, toast],
+  );
+
+  const openAuth = useCallback((mode: AuthMode = 'login', next?: string) => {
+    setAuth({ open: true, mode, next: next || null });
+  }, []);
+
+  const logout = useCallback(async () => {
+    try {
+      await fetch('/api/auth/logout', { method: 'POST' });
+    } catch {
+      /* sign out locally even if the request fails */
+    }
+    setUser(null);
+    setWishlist([]);
+    toast('You are signed out.');
+    bump();
+    navigate('/');
+  }, [bump, navigate, toast]);
+
+  function handleAuthed(u: User) {
+    const next = auth.next;
+    setUser(u);
+    setAuth({ open: false, mode: 'login', next: null });
+    bump();
+    if (next) navigate(next);
+    else if (u.role === 'admin') navigate('/admin');
+    else if (u.role === 'vendor') navigate('/vendor');
+    else if (path === '/login') navigate(query.get('next') || '/');
+    else bump();
+  }
+
+  const themeInfo = getTheme(theme);
+  const ctx: StoreContextValue = {
+    route,
+    path,
+    query,
+    navigate,
+    user,
+    authReady,
+    refreshUser,
+    logout,
+    categories,
+    refreshCategories,
+    theme,
+    config,
+    refreshConfig,
+    cart,
+    cartLoaded,
+    cartCount,
+    cartSubtotal,
+    addToCart,
+    updateQty,
+    removeFromCart,
+    clearCart,
+    wishlist,
+    wishlistLoaded,
+    toggleWishlist,
+    openAuth,
+    toast,
+    flyToCart,
+    dataVersion,
+    bump,
+    refreshWishlist,
+  };
+
+  const categoriesActive = path === '/categories' || path.startsWith('/category/');
+  const ordersActive = path === '/orders' || path.startsWith('/order/');
+  const accountActive = ['/account', '/login', '/wishlist', '/reviews', '/vendor', '/admin'].some((p) => path === p || path.startsWith(p + '/'));
+
+  let page: React.ReactNode;
+  switch (seg[0]) {
+    case undefined:
+      page = <HomePage />;
+      break;
+    case 'categories':
+      page = <CategoriesPage />;
+      break;
+    case 'category':
+      page = <ListingPage categorySlug={seg[1] || ''} />;
+      break;
+    case 'search':
+      page = <ListingPage />;
+      break;
+    case 'product':
+      page = <ProductPage slug={seg[1] || ''} />;
+      break;
+    case 'cart':
+      page = <CartPage />;
+      break;
+    case 'checkout':
+      page = <CheckoutPage />;
+      break;
+    case 'orders':
+      page = <OrdersPage />;
+      break;
+    case 'order':
+      page = <OrderDetailPage id={seg[1] || ''} />;
+      break;
+    case 'account':
+      page = <AccountPage />;
+      break;
+    case 'wishlist':
+      page = <WishlistPage />;
+      break;
+    case 'vouchers':
+      page = <VouchersPage />;
+      break;
+    case 'reviews':
+      page = <PendingReviewsPage />;
+      break;
+    case 'help':
+      page = <HelpPage />;
+      break;
+    case 'login':
+      page = <LoginPage />;
+      break;
+    case 'vendor':
+      page = <VendorPage />;
+      break;
+    case 'admin':
+      page = <AdminPage />;
+      break;
+    default:
+      page = (
+        <div className="container page-pad">
+          <div className="empty-state">
+            <div className="empty-icon"><Search size={28} /></div>
+            <h3>This page took a wrong turn.</h3>
+            <p>The page you asked for does not exist.</p>
+            <div className="empty-action"><AppLink href="/" className="btn btn-primary">Back to home</AppLink></div>
+          </div>
+        </div>
+      );
+  }
+
+  return (
+    <StoreContext.Provider value={ctx}>
+      <div className={`app theme-${theme}`}>
+        <ThemeDecor theme={theme} />
+
+        <div className="top-strip">
+          <div className="container strip-inner">
+            <span className="strip-greeting">{themeInfo.greeting}</span>
+            <span className="strip-right">Pickup at UNIPORT &amp; CHOBA · Pay safely with Paystack</span>
+          </div>
+        </div>
+
+        <header className="site-header">
+          <div className="container header-inner">
+            <Logo />
+            <nav className="desktop-nav" aria-label="Main">
+              <AppLink href="/search" className={path === '/search' && !query.get('flash') && !query.get('new') ? 'active' : ''}>Shop</AppLink>
+              <AppLink href="/search?flash=1" className={query.get('flash') ? 'active' : ''}>Flash Sales</AppLink>
+              <AppLink href="/search?new=1" className={query.get('new') ? 'active' : ''}>New In</AppLink>
+              <AppLink href="/vouchers" className={path === '/vouchers' ? 'active' : ''}>Vouchers</AppLink>
+              <AppLink href="/help" className={path === '/help' ? 'active' : ''}>Help</AppLink>
+            </nav>
+            <form
+              className="header-search"
+              role="search"
+              onSubmit={(e) => {
+                e.preventDefault();
+                const q = searchQ.trim();
+                navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
+              }}
+            >
+              <Search size={17} />
+              <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Search perfume, bags, watches…" aria-label="Search products" />
+              <button type="submit" aria-label="Search"><ChevronRight size={17} /></button>
+            </form>
+            <div className="header-actions">
+              <AppLink href="/wishlist" className="icon-btn hide-mobile header-wish" ariaLabel="Wishlist">
+                <Heart size={21} />
+                {wishlist.length > 0 && <span className="count-dot">{wishlist.length}</span>}
+              </AppLink>
+              <span id="cart-target" className="cart-target">
+                <AppLink href="/cart" className="icon-btn header-wish" ariaLabel="Cart">
+                  <ShoppingCart size={21} />
+                  {cartCount > 0 && <span className="count-dot count-orange">{cartCount > 99 ? '99+' : cartCount}</span>}
+                </AppLink>
+              </span>
+              {user ? (
+                <AppLink href="/account" className="header-account" ariaLabel="Your account">
+                  <AvatarImage src={user.picture} name={user.name} size={32} />
+                </AppLink>
+              ) : (
+                <button type="button" className="header-signin" onClick={() => openAuth('login')} disabled={!authReady}>
+                  Sign in
+                </button>
+              )}
+            </div>
+          </div>
+        </header>
+
+        <main className="site-main">
+          <div key={route} className="page-enter">{page}</div>
+        </main>
+
+        <footer className="site-footer">
+          <div className="container footer-grid">
+            <div className="footer-brand">
+              <div className="footer-logo"><img src="/omniseller-logo.png" alt="Omniseller" /></div>
+              <p>A simpler marketplace for Nigeria. Good finds, fair prices and pickup points close to campus.</p>
+              <span className="footer-note">Prices are in Nigerian naira (₦).</span>
+            </div>
+            <div>
+              <h4>Shop</h4>
+              <ul>
+                {categories.slice(0, 6).map((c) => (
+                  <li key={c.id}><AppLink href={`/category/${c.slug}`}>{c.name}</AppLink></li>
+                ))}
+                <li><AppLink href="/categories">All categories</AppLink></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Your account</h4>
+              <ul>
+                <li><AppLink href="/orders">Track an order</AppLink></li>
+                <li><AppLink href="/wishlist">Wishlist</AppLink></li>
+                <li><AppLink href="/reviews">Review a pickup</AppLink></li>
+                <li><AppLink href="/vouchers">Vouchers</AppLink></li>
+                <li><AppLink href="/help">Help</AppLink></li>
+              </ul>
+            </div>
+            <div>
+              <h4>Pickup points</h4>
+              <ul className="footer-plain">
+                <li><strong>UNIPORT PICKUP</strong><br />FreshX Laundry Shop, Block A, Mandela Hostel</li>
+                <li><strong>CHOBA PICKUP</strong><br />Bahamas Estate, opposite Choba Campus</li>
+              </ul>
+              <p className="footer-hours">Mon–Fri 10am–6pm · Sat 10am–4pm</p>
+              <AppLink href="/vendor" className="footer-vendor">Sell on Omniseller <ChevronRight size={14} /></AppLink>
+            </div>
+          </div>
+          <div className="container footer-bottom">
+            <span>© {new Date().getFullYear()} Omniseller. All rights reserved.</span>
+            <span>Sample listings are marked “Sample” and are not for sale.</span>
+          </div>
+        </footer>
+
+        <nav className="bottom-nav" aria-label="Quick navigation">
+          <AppLink href="/" className={path === '/' ? 'active' : ''}>
+            <House size={21} /><span>Home</span>
+          </AppLink>
+          <AppLink href="/categories" className={categoriesActive ? 'active' : ''}>
+            <LayoutGrid size={21} /><span>Categories</span>
+          </AppLink>
+          <AppLink href="/cart" className={path === '/cart' ? 'active' : ''}>
+            <span className="bn-icon"><ShoppingCart size={21} />{cartCount > 0 && <span className="count-dot count-orange">{cartCount > 99 ? '99+' : cartCount}</span>}</span>
+            <span>Cart</span>
+          </AppLink>
+          <AppLink href="/orders" className={ordersActive ? 'active' : ''}>
+            <Package size={21} /><span>Orders</span>
+          </AppLink>
+          <AppLink href="/account" className={accountActive ? 'active' : ''}>
+            <UserRound size={21} /><span>Account</span>
+          </AppLink>
+        </nav>
+
+        <Modal
+          open={auth.open}
+          onClose={() => setAuth((a) => ({ ...a, open: false }))}
+          title={auth.mode === 'login' ? 'Sign in to Omniseller' : 'Create your account'}
+        >
+          <AuthForm
+            mode={auth.mode}
+            onModeChange={(mode) => setAuth((a) => ({ ...a, mode }))}
+            next={auth.next || (path === '/login' ? '/' : route)}
+            onSuccess={handleAuthed}
+            showHeading={false}
+          />
+        </Modal>
+
+        <div className="toast-stack" aria-live="polite">
+          {toasts.map((t) => (
+            <div key={t.id} className={`toast toast-${t.tone}`}>{t.message}</div>
+          ))}
+        </div>
+      </div>
+    </StoreContext.Provider>
+  );
+}
