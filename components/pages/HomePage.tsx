@@ -306,8 +306,7 @@ export default function HomePage() {
       <section className="container home-section">
         <div className="vendor-band">
           <div className="vendor-band-copy">
-            <h2>Turn your goods into money today.</h2>
-            <p>Apply with your one Omniseller account. Send your NIN, ID photo, selfie and OPay or PalmPay details, choose your store name, and an admin approves or rejects your application. Then add your goods with photos, prices, the exact stock you have and variants.</p>
+            <h2>Turn your goods into money today</h2>
             <AppLink href="/vendor" className="btn btn-light">Apply to sell <ArrowRight size={16} /></AppLink>
           </div>
         </div>
