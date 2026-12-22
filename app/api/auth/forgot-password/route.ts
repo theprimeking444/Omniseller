@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import nodemailer from 'nodemailer';
 import { getDb } from '@/lib/db';
 import { getBaseUrl, isEmail, jsonError } from '@/lib/auth';
 
@@ -7,31 +8,44 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 const RESET_MINUTES = 30;
+const SENDER_NAME = 'Omniseller';
+const DEFAULT_SENDER_EMAIL = 'omniseller.admin@gmail.com';
 
 function hashToken(token: string): string {
   return crypto.createHash('sha256').update(token).digest('hex');
 }
 
+function smtpUser(): string {
+  return (process.env.SMTP_USER || DEFAULT_SENDER_EMAIL).trim();
+}
+
+function smtpPass(): string {
+  return (process.env.SMTP_PASS || process.env.GMAIL_APP_PASSWORD || '').trim();
+}
+
+function mailConfigured(): boolean {
+  return Boolean(smtpPass());
+}
+
+// Send the reset link from the Omniseller Gmail account over Gmail SMTP.
 async function sendResetEmail(to: string, link: string): Promise<boolean> {
-  const key = (process.env.RESEND_API_KEY || '').trim();
-  if (!key) return false;
-  const from = (process.env.EMAIL_FROM || 'Omniseller <onboarding@resend.dev>').trim();
+  const user = smtpUser();
+  const pass = smtpPass();
+  if (!pass) return false;
   try {
-    const res = await fetch('https://api.resend.com/emails', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${key}` },
-      body: JSON.stringify({
-        from,
-        to: [to],
-        subject: 'Reset your Omniseller password',
-        html: `<p>Hello,</p><p>Tap this link to choose a new password. The link works once and expires in ${RESET_MINUTES} minutes.</p><p><a href="${link}">${link}</a></p><p>If you did not ask for this, ignore this email. Your password stays the same.</p><p>Omniseller</p>`,
-        text: `Reset your Omniseller password: ${link}\nThis link works once and expires in ${RESET_MINUTES} minutes. If you did not ask for this, ignore this email.`,
-      }),
+    const transporter = nodemailer.createTransport({
+      host: 'smtp.gmail.com',
+      port: 465,
+      secure: true,
+      auth: { user, pass },
     });
-    if (!res.ok) {
-      console.error('reset email error', res.status, await res.text().catch(() => ''));
-      return false;
-    }
+    await transporter.sendMail({
+      from: { name: SENDER_NAME, address: user },
+      to,
+      subject: 'Reset your Omniseller password',
+      html: `<p>Hello,</p><p>Tap this link to choose a new password. The link works once and expires in ${RESET_MINUTES} minutes.</p><p><a href="${link}">${link}</a></p><p>If you did not ask for this, ignore this email. Your password stays the same.</p><p>Omniseller</p>`,
+      text: `Reset your Omniseller password: ${link}\nThis link works once and expires in ${RESET_MINUTES} minutes. If you did not ask for this, ignore this email.`,
+    });
     return true;
   } catch (error) {
     console.error('reset email error', error);
@@ -47,7 +61,7 @@ export async function POST(request: Request) {
     const email = String(body.email || '').trim().toLowerCase();
     if (!isEmail(email)) return jsonError('Enter a valid email address.');
 
-    const emailConfigured = Boolean((process.env.RESEND_API_KEY || '').trim());
+    const emailConfigured = mailConfigured();
     const db = getDb();
     const row = db.prepare('SELECT id, active, password_hash FROM users WHERE lower(email) = ?').get(email) as
       | { id: number; active: number; password_hash: string | null }

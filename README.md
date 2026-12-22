@@ -34,6 +34,7 @@ Open http://localhost:3000.
 | `DATA_DIR` | Folder for the SQLite database and uploads. Default `./data`. |
 | `DATABASE_PATH` | Exact SQLite file path. Optional; overrides the file name inside `DATA_DIR`. |
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | Paystack keys. Leave empty to use marked test payments. |
+| `SMTP_USER`, `SMTP_PASS` | Sender for password reset emails. Default sender is `omniseller.admin@gmail.com`. `SMTP_PASS` must be a Gmail App Password for that account (Google Account → Security → App passwords), not the normal Gmail password. |
 | `PORT` | Server port. Railway sets this for you. Local default is 3000. |
 
 ## Put the code on GitHub
@@ -59,6 +60,7 @@ Replace `YOUR-NAME/omniseller` with your repository. The `.env.local` file and t
    - `ADMIN_EMAIL=admin@omniseller.ng`
    - `ADMIN_PASSWORD=<a strong password>`
    - `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY` when you are ready for live payments
+   - `SMTP_PASS=<Gmail App Password for omniseller.admin@gmail.com>` so password reset emails can be sent
 5. Open **Settings → Networking → Generate Domain**.
 6. Copy that domain into `NEXT_PUBLIC_APP_URL` and redeploy.
 
