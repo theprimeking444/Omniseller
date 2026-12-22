@@ -1810,3 +1810,22 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 .btn.danger { color: #a3241b; border-color: #e5b8a8; }
 .btn-primary.danger-fill { background: #a3241b; border-color: #a3241b; }
 .delete-account-modal p { margin: 0 0 10px; line-height: 1.5; }
+
+/* ── Moving orange top strip (loops left) ─────────────────────────────── */
+.top-strip { overflow: hidden; }
+.strip-ticker { overflow: hidden; white-space: nowrap; display: flex; align-items: center; min-height: 34px; }
+.strip-track { display: inline-flex; width: max-content; animation: stripScroll 22s linear infinite; will-change: transform; }
+.strip-group { display: inline-flex; align-items: center; gap: 26px; padding-right: 26px; white-space: nowrap; font-size: 12px; font-weight: 600; }
+.strip-greeting { display: inline-flex; align-items: center; gap: 7px; overflow: visible; text-overflow: clip; }
+.strip-greeting svg { flex: none; }
+.strip-dot { opacity: .7; }
+.top-strip:hover .strip-track { animation-play-state: paused; }
+@keyframes stripScroll { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@media (max-width: 680px) {
+  .strip-ticker { min-height: 28px; }
+  .strip-group { font-size: 10.5px; gap: 18px; padding-right: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .strip-ticker { overflow-x: auto; scrollbar-width: none; }
+  .strip-track { animation: none; }
+}

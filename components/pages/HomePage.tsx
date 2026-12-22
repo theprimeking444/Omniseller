@@ -102,7 +102,7 @@ export default function HomePage() {
     if (slides.length < 2) return;
     const t = window.setInterval(() => {
       if (!reduced.current) setSlide((s) => (s + 1) % slides.length);
-    }, 6000);
+    }, 2500);
     return () => window.clearInterval(t);
   }, [slides.length]);
 

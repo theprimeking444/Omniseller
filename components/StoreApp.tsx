@@ -472,9 +472,17 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
         <ThemeDecor theme={theme} />
 
         <div className="top-strip">
-          <div className="container strip-inner">
-            <span className="strip-greeting"><Truck size={15} /> Pickup at UNIPORT &amp; CHOBA · Delivery across Port Harcourt · Buyer protection</span>
-            <span className="strip-right">Pay safely with Paystack</span>
+          <div className="strip-ticker">
+            <div className="strip-track">
+              {[0, 1].map((copy) => (
+                <span className="strip-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>
+                  <span className="strip-greeting"><Truck size={15} /> Pickup at UNIPORT &amp; CHOBA · Delivery across Port Harcourt · Buyer protection</span>
+                  <span className="strip-dot">•</span>
+                  <span className="strip-greeting">Pay safely with Paystack</span>
+                  <span className="strip-dot">•</span>
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 
