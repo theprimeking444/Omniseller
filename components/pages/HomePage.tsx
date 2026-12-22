@@ -87,7 +87,7 @@ export default function HomePage() {
         id: 0,
         eyebrow: themeInfo.name,
         title: themeInfo.greeting,
-        subtitle: 'The biggest Marketplace in Port Harcourt City. From Port Harcourt to South-South, Nigeria and Africa. Popular goods sell out fast.',
+        subtitle: 'The biggest Marketplace in Port Harcourt City. Popular goods sell out fast.',
         cta_label: 'Shop now',
         cta_link: '/search',
         theme,

@@ -630,3 +630,213 @@ export function LoginPage() {
     </div>
   );
 }
+
+export function ForgotPasswordPage() {
+  const { query } = useStore();
+  const [email, setEmail] = useState(query.get('email') || '');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+  const [emailConfigured, setEmailConfigured] = useState(true);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch('/api/auth/forgot-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: email.trim() }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'We could not start the reset. Please try again.');
+        return;
+      }
+      setEmailConfigured(data.emailConfigured !== false);
+      setDone(true);
+    } catch {
+      setError('We could not reach the server. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="container page-pad">
+      <div className="login-layout">
+        <div className="login-card" data-reveal>
+          <div className="login-badge"><Lock size={15} /> Password reset</div>
+          {done ? (
+            <div className="auth-form">
+              <div className="auth-head">
+                <h2>Check your email</h2>
+                <p>If an account exists for {email.trim()}, we sent a link to choose a new password. The link works once and expires in 30 minutes.</p>
+              </div>
+              {!emailConfigured && (
+                <Alert tone="info">
+                  Email delivery is not set up yet on this site. To reset your password now, contact <a href="mailto:support@omniseller.ng">support@omniseller.ng</a> from the email on your account.
+                </Alert>
+              )}
+              <AppLink href="/login" className="btn btn-primary btn-block">Back to sign in</AppLink>
+              <p className="auth-switch">
+                Wrong email?{' '}
+                <button type="button" className="link-btn" onClick={() => { setDone(false); setError(''); }}>Try again</button>
+              </p>
+            </div>
+          ) : (
+            <div className="auth-form">
+              <div className="auth-head">
+                <h2>Forgot your password?</h2>
+                <p>Enter the email on your Omniseller account. We will send you a link to choose a new password.</p>
+              </div>
+              {error && <Alert tone="error">{error}</Alert>}
+              <form onSubmit={submit} className="form-stack" noValidate>
+                <label className="field">
+                  <span>Email address</span>
+                  <div className="input-icon">
+                    <Mail size={17} />
+                    <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" required />
+                  </div>
+                </label>
+                <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+                  {busy ? <Spinner /> : null}
+                  {busy ? 'Sending…' : 'Send reset link'}
+                </button>
+              </form>
+              <p className="auth-switch">
+                Remembered it? <AppLink href="/login" className="link-btn">Sign in</AppLink>
+              </p>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function ResetPasswordPage() {
+  const { query } = useStore();
+  const token = query.get('token') || '';
+  const [checking, setChecking] = useState(true);
+  const [valid, setValid] = useState(false);
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [done, setDone] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    if (!token) {
+      setChecking(false);
+      return;
+    }
+    fetch(`/api/auth/reset-password?token=${encodeURIComponent(token)}`, { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (!cancelled) setValid(Boolean(data.valid));
+      })
+      .catch(() => {
+        if (!cancelled) setValid(false);
+      })
+      .finally(() => {
+        if (!cancelled) setChecking(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [token]);
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (password.length < 8) {
+      setError('Your new password must have at least 8 characters.');
+      return;
+    }
+    if (password !== confirm) {
+      setError('The two passwords do not match.');
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch('/api/auth/reset-password', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ token, password }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.error || 'We could not reset your password. Please try again.');
+        if (res.status === 400) setValid(false);
+        return;
+      }
+      setDone(true);
+    } catch {
+      setError('We could not reach the server. Check your connection and try again.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="container page-pad">
+      <div className="login-layout">
+        <div className="login-card" data-reveal>
+          <div className="login-badge"><Lock size={15} /> Password reset</div>
+          {checking ? (
+            <div className="auth-form" aria-busy="true">
+              <div className="auth-head">
+                <h2>Checking your link…</h2>
+                <p>One moment while we check this reset link.</p>
+              </div>
+              <Spinner />
+            </div>
+          ) : done ? (
+            <div className="auth-form">
+              <div className="auth-head">
+                <h2>Your password is changed</h2>
+                <p>You can now sign in with your new password. For safety, other devices are signed out.</p>
+              </div>
+              <AppLink href="/login" className="btn btn-primary btn-block">Sign in</AppLink>
+            </div>
+          ) : !valid ? (
+            <div className="auth-form">
+              <div className="auth-head">
+                <h2>This link is no longer valid</h2>
+                <p>The link may have expired or was already used. Ask for a new one.</p>
+              </div>
+              <AppLink href="/forgot-password" className="btn btn-primary btn-block">Send a new link</AppLink>
+            </div>
+          ) : (
+            <div className="auth-form">
+              <div className="auth-head">
+                <h2>Choose a new password</h2>
+                <p>Use at least 8 characters. You sign in with your email and password.</p>
+              </div>
+              {error && <Alert tone="error">{error}</Alert>}
+              <form onSubmit={submit} className="form-stack" noValidate>
+                <label className="field">
+                  <span>New password</span>
+                  <div className="input-icon">
+                    <Lock size={17} />
+                    <input type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="new-password" placeholder="At least 8 characters" required minLength={8} />
+                  </div>
+                </label>
+                <label className="field">
+                  <span>Confirm new password</span>
+                  <div className="input-icon">
+                    <Lock size={17} />
+                    <input type="password" value={confirm} onChange={(e) => setConfirm(e.target.value)} autoComplete="new-password" placeholder="Type it again" required minLength={8} />
+                  </div>
+                </label>
+                <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
+                  {busy ? <Spinner /> : null}
+                  {busy ? 'Saving…' : 'Save new password'}
+                </button>
+              </form>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}

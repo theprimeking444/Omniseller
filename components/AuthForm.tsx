@@ -11,6 +11,7 @@ export default function AuthForm({
   onModeChange,
   role = 'customer',
   onSuccess,
+  onForgot,
   showHeading = true,
 }: {
   mode: AuthMode;
@@ -18,9 +19,10 @@ export default function AuthForm({
   next?: string;
   role?: 'customer' | 'vendor';
   onSuccess: (user: User) => void;
+  onForgot?: () => void;
   showHeading?: boolean;
 }) {
-  const { toast } = useStore();
+  const { toast, navigate } = useStore();
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [phone, setPhone] = useState('');
@@ -109,6 +111,20 @@ export default function AuthForm({
             </button>
           </div>
         </label>
+        {mode === 'login' && (
+          <div style={{ textAlign: 'right', marginTop: -6 }}>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={() => {
+                if (onForgot) onForgot();
+                else navigate('/forgot-password');
+              }}
+            >
+              Forgot password?
+            </button>
+          </div>
+        )}
 
         <button type="submit" className="btn btn-primary btn-block" disabled={busy}>
           {busy ? <Spinner /> : null}

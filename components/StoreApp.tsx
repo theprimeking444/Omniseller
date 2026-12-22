@@ -17,7 +17,7 @@ import OrdersPage, { OrderDetailPage } from './pages/OrdersPage';
 import AccountPage from './pages/AccountPage';
 import VendorPage from './pages/VendorPage';
 import AdminPage from './pages/AdminPage';
-import { CategoriesPage, HelpPage, LoginPage, PendingReviewsPage, VouchersPage, WishlistPage } from './pages/MiscPages';
+import { CategoriesPage, ForgotPasswordPage, HelpPage, LoginPage, PendingReviewsPage, ResetPasswordPage, VouchersPage, WishlistPage } from './pages/MiscPages';
 import { getTheme } from '@/lib/themes';
 import type { CartItem, Category, Product, User } from '@/lib/types';
 
@@ -470,6 +470,12 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     case 'login':
       page = <LoginPage />;
       break;
+    case 'forgot-password':
+      page = <ForgotPasswordPage />;
+      break;
+    case 'reset-password':
+      page = <ResetPasswordPage />;
+      break;
     case 'vendor':
       page = <VendorPage />;
       break;
@@ -623,7 +629,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
           <div className="container footer-grid">
             <div className="footer-brand">
               <div className="footer-logo"><img src="/omniseller-logo.png?v=2" alt="Omniseller" /></div>
-              <p>The biggest Marketplace in Port Harcourt City. From Port Harcourt and Choba to South-South, Nigeria and Africa.</p>
+              <p>The biggest Marketplace in Port Harcourt City.</p>
               <span className="footer-note">Prices are in Nigerian naira (₦).</span>
             </div>
             <div>
@@ -690,6 +696,10 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
             onModeChange={(mode) => setAuth((a) => ({ ...a, mode }))}
             next={auth.next || (path === '/login' ? '/' : route)}
             onSuccess={handleAuthed}
+            onForgot={() => {
+              setAuth((a) => ({ ...a, open: false }));
+              navigate('/forgot-password');
+            }}
             showHeading={false}
           />
         </Modal>

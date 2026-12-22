@@ -767,7 +767,7 @@ export const SEED_BANNERS: Omit<Banner, 'id'>[] = [
   {
     eyebrow: 'Omniseller',
     title: 'Good finds. Fair prices. One pickup.',
-    subtitle: 'Port Harcourt to South-South, Nigeria and Africa. Shop beauty, fashion and more at prices that sell out fast.',
+    subtitle: 'The biggest Marketplace in Port Harcourt City. Shop beauty, fashion and more at prices that sell out fast.',
     cta_label: 'Shop now',
     cta_link: '/search',
     theme: 'default',

@@ -146,11 +146,11 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
             <h1>Your goods. Your store name. One account.</h1>
             <p className="lead">Apply to become a vendor in two short steps. An admin checks your details and approves or rejects your application. After approval, you add goods with photos, prices and the exact stock you have.</p>
             <ul className="vendor-benefits">
-              <li><span><IdCard size={19} /></span><div><strong>Step 1: who you are</strong><p>Full name, phone, NIN, a photo of your ID or NIN slip, a selfie and your OPay or PalmPay account. We check these against each other.</p></div></li>
-              <li><span><Store size={19} /></span><div><strong>Step 2: your store</strong><p>Store name, your city and address. Your store name shows on your listings so buyers can find you.</p></div></li>
+              <li><span><IdCard size={19} /></span><div><strong>Step 1: who you are</strong><p>Full Name, Phone, NIN, and a clear selfie.</p></div></li>
+              <li><span><Store size={19} /></span><div><strong>Step 2: your store</strong><p>Store Name, Your City, Store Address, and your OPay or PalmPay account.</p></div></li>
               <li><span><ShieldCheck size={19} /></span><div><strong>Admin approval</strong><p>An admin approves or rejects your application. Only approved vendors can list goods, and new listings are checked too.</p></div></li>
             </ul>
-            <div className="vendor-pitch-note"><Store size={17} /> One account holds both rooms: keep shopping as a buyer, and open your vendor dashboard when you want to sell. No second login.</div>
+            <div className="vendor-pitch-note"><Store size={17} /> Shop as a buyer and sell as a vendor. No need for a second login.</div>
           </div>
           <div className="vendor-auth-card" data-reveal>
             <div className="auth-head">
