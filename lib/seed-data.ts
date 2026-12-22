@@ -780,7 +780,7 @@ export const SEED_BANNERS: Omit<Banner, 'id'>[] = [
 export const SEED_PICKUP_POINTS: Omit<PickupPoint, 'id'>[] = [
   {
     name: 'UNIPORT PICKUP',
-    address: 'Ground floor, Block A, Mandela Hostel, UNIPORT',
+    address: 'FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT',
     weekday_label: 'Monday to Friday',
     weekday_open: '10:00',
     weekday_close: '18:00',

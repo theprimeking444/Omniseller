@@ -614,7 +614,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
             <div>
               <h4>Pickup points</h4>
               <ul className="footer-plain">
-                <li><strong>UNIPORT PICKUP</strong><br />Ground floor, Block A, Mandela Hostel, UNIPORT</li>
+                <li><strong>UNIPORT PICKUP</strong><br />FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT</li>
                 <li><strong>CHOBA PICKUP</strong><br />Bahamas Estate, opposite Choba Campus</li>
               </ul>
               <p className="footer-hours">Mon–Fri 10am–6pm · Sat 10am–4pm</p>
