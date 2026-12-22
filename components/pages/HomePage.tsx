@@ -87,8 +87,8 @@ export default function HomePage() {
         id: 0,
         eyebrow: themeInfo.name,
         title: themeInfo.greeting,
-        subtitle: 'Shop beauty, fashion, fragrance and more, then pick up at UNIPORT or CHOBA.',
-        cta_label: 'Start shopping',
+        subtitle: 'The biggest Marketplace in Port Harcourt City. From Port Harcourt to South-South, Nigeria and Africa. Popular goods sell out fast.',
+        cta_label: 'Shop now',
         cta_link: '/search',
         theme,
         tone: 'orange',
@@ -297,7 +297,7 @@ export default function HomePage() {
       )}
 
       <section className="container home-section trust-strip">
-        <div className="trust-item"><span><MapPin size={18} /></span><div><strong>Pickup near campus</strong><small>UNIPORT and CHOBA points</small></div></div>
+        <div className="trust-item"><span><MapPin size={18} /></span><div><strong>Pickup in Port Harcourt</strong><small>UNIPORT and CHOBA points, delivery beyond Choba</small></div></div>
         <div className="trust-item"><span><CreditCard size={18} /></span><div><strong>Pay online safely</strong><small>Powered by Paystack</small></div></div>
         <div className="trust-item"><span><ShieldCheck size={18} /></span><div><strong>Verified reviews</strong><small>Only after collected pickups</small></div></div>
         <div className="trust-item"><span><Store size={18} /></span><div><strong>Local sellers welcome</strong><small>Every listing is approved</small></div></div>
@@ -306,9 +306,9 @@ export default function HomePage() {
       <section className="container home-section">
         <div className="vendor-band">
           <div className="vendor-band-copy">
-            <h2>Have something good to sell?</h2>
-            <p>Open a vendor account, add your goods with photos, prices and variants, and see your orders in one place. Every new listing is checked by our team before it goes live.</p>
-            <AppLink href="/vendor" className="btn btn-light">Open a vendor account <ArrowRight size={16} /></AppLink>
+            <h2>Turn your goods into money today.</h2>
+            <p>Apply with your one Omniseller account. Send your NIN, ID photo, selfie and OPay or PalmPay details, choose your store name, and an admin approves or rejects your application. Then add your goods with photos, prices, the exact stock you have and variants.</p>
+            <AppLink href="/vendor" className="btn btn-light">Apply to sell <ArrowRight size={16} /></AppLink>
           </div>
         </div>
       </section>

@@ -53,7 +53,7 @@ function presetDates(id: string): { from: string; to: string } {
   return { from: dayStr(from), to: dayStr(to) };
 }
 type AdminCustomer = { id: number; name: string; email: string; phone: string | null; picture: string | null; active: number; created_at: string; order_count: number; spend: number; last_order: string | null };
-type AdminVendor = { id: number; name: string; email: string; phone: string | null; active: number; vendor_status: 'pending' | 'approved' | 'rejected' | null; created_at: string; product_count: number; pending_count: number; live_count: number; order_count: number; revenue: number };
+type AdminVendor = { id: number; name: string; email: string; phone: string | null; active: number; vendor_status: 'pending' | 'approved' | 'rejected' | null; created_at: string; product_count: number; pending_count: number; live_count: number; order_count: number; revenue: number; store_name?: string | null; vendor_full_name?: string | null; vendor_phone?: string | null; nin?: string | null; nin_status?: string | null; id_document?: string | null; vendor_selfie?: string | null; bank_name?: string | null; bank_account_name?: string | null; bank_account_no?: string | null; vendor_city?: string | null; vendor_address?: string | null; vendor_type?: string | null; vendor_cac?: string | null; vendor_fee_paid?: number | null; role?: string };
 type AdminReview = Review & { product_title: string; product_slug: string };
 type AdminEmailItem = { email: string; source: 'built-in' | 'environment' | 'added'; added_by?: string | null; created_at?: string };
 
@@ -880,20 +880,37 @@ export default function AdminPage() {
           {/* ── Vendors ──────────────────────────────────────────── */}
           {tab === 'vendors' && (
             <section className="panel" data-reveal>
-              <div className="panel-head"><div><h2>Vendors</h2><p>New vendor accounts wait for your approval before they can add goods. Approve or reject each application here. After approval, their new and edited listings wait for approval on the Products tab.</p></div></div>
+              <div className="panel-head"><div><h2>Vendors</h2><p>Vendor applications wait for your approval before they can add goods. Check the NIN, name, ID photo, selfie, bank details and store details, then approve or reject. Approval also marks the NIN check as done. After approval, new and edited listings wait for approval on the Products tab.</p></div></div>
               {vendors.length === 0 ? (
                 <div className="table-empty">No vendor accounts yet. Vendors register from the “Sell on Omniseller” page.</div>
               ) : (
                 <div className="table-wrap">
                   <table className="data-table">
-                    <thead><tr><th>Vendor</th><th>Contact</th><th>Vendor access</th><th>Listings</th><th>Orders</th><th>Sales from their items</th><th>Account</th></tr></thead>
+                    <thead><tr><th>Vendor and application</th><th>Contact and checks</th><th>Vendor access</th><th>Listings</th><th>Orders</th><th>Sales from their items</th><th>Account</th></tr></thead>
                     <tbody>
                       {vendors.map((v) => {
                         const vs = v.vendor_status || 'approved';
                         return (
                         <tr key={v.id}>
-                          <td><strong>{v.name}</strong><small className="block-small">Joined {formatDate(v.created_at)}</small></td>
-                          <td>{v.email}<small className="block-small">{v.phone || 'No phone'}</small></td>
+                          <td>
+                            <strong>{v.name}</strong>
+                            {v.store_name ? <small className="block-small">Store: {v.store_name}</small> : null}
+                            {v.role === 'admin' ? <small className="block-small">Admin account · {v.vendor_type === 'corporate' ? 'Company (CAC)' : 'Individual'}</small> : <small className="block-small">Joined {formatDate(v.created_at)}</small>}
+                          </td>
+                          <td>
+                            {v.email}<small className="block-small">{v.vendor_phone || v.phone || 'No phone'}</small>
+                            {v.vendor_full_name ? <small className="block-small">Name on NIN: {v.vendor_full_name}</small> : null}
+                            {v.nin ? <small className="block-small">NIN: {v.nin}{v.nin_status ? ` · ${v.nin_status}` : ''}</small> : null}
+                            {v.bank_name ? <small className="block-small">{v.bank_name} · {v.bank_account_name} · {v.bank_account_no}</small> : null}
+                            {v.vendor_city || v.vendor_address ? <small className="block-small">{[v.vendor_city, v.vendor_address].filter(Boolean).join(', ')}</small> : null}
+                            {v.vendor_type === 'corporate' && v.vendor_cac ? <small className="block-small">CAC: {v.vendor_cac}</small> : null}
+                            {(v.id_document || v.vendor_selfie) ? (
+                              <span className="vendor-docs">
+                                {v.id_document && <a href={v.id_document} target="_blank" rel="noopener noreferrer" className="inline-link">View ID photo</a>}
+                                {v.vendor_selfie && <a href={v.vendor_selfie} target="_blank" rel="noopener noreferrer" className="inline-link">View selfie</a>}
+                              </span>
+                            ) : null}
+                          </td>
                           <td>
                             <span className={`prod-pill ${vs === 'approved' ? 'prod-live' : vs === 'pending' ? 'prod-pending' : 'prod-rejected'}`}>{vs === 'approved' ? 'Approved' : vs === 'pending' ? 'Waiting for approval' : 'Rejected'}</span>
                             <div className="table-actions">

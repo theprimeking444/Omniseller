@@ -76,6 +76,11 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     setSearchQ(path === '/search' ? query.get('q') || '' : '');
   }, [path, query]);
 
+  // Every page opens from the top, so people always see where they are.
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'auto' });
+  }, [route]);
+
   useEffect(() => {
     setMenuOpen(false);
   }, [route]);
@@ -353,7 +358,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     bump();
     if (next) navigate(next);
     else if (u.role === 'admin') navigate('/admin');
-    else if (u.role === 'vendor') navigate('/vendor');
     else if (path === '/login') navigate(query.get('next') || '/');
     else bump();
   }
@@ -469,7 +473,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
 
         <div className="top-strip">
           <div className="container strip-inner">
-            <span className="strip-greeting"><Truck size={15} /> Pickup at UNIPORT &amp; CHOBA · Buyer protection</span>
+            <span className="strip-greeting"><Truck size={15} /> Pickup at UNIPORT &amp; CHOBA · Delivery across Port Harcourt · Buyer protection</span>
             <span className="strip-right">Pay safely with Paystack</span>
           </div>
         </div>
@@ -561,6 +565,8 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
                 <AppLink href="/orders" className="menu-link"><Package size={19} /> Track my order</AppLink>
                 <AppLink href="/help" className="menu-link"><ShieldCheck size={19} /> Help &amp; support</AppLink>
                 <AppLink href="/vendor" className="menu-link"><Store size={19} /> Sell on Omniseller</AppLink>
+                {user?.role === 'admin' && <AppLink href="/admin" className="menu-link"><ShieldCheck size={19} /> Admin dashboard</AppLink>}
+                {user?.vendor_status === 'approved' && <AppLink href="/vendor" className="menu-link"><Store size={19} /> Vendor dashboard</AppLink>}
                 <div className="menu-foot">
                   {user ? (
                     <AppLink href="/account" className="btn btn-primary btn-block">Go to my account</AppLink>
@@ -583,7 +589,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
           <div className="container footer-grid">
             <div className="footer-brand">
               <div className="footer-logo"><img src="/omniseller-logo.png?v=2" alt="Omniseller" /></div>
-              <p>A simpler marketplace for Nigeria. Good finds, fair prices and pickup points close to campus.</p>
+              <p>The biggest Marketplace in Port Harcourt City. From Port Harcourt and Choba to South-South, Nigeria and Africa.</p>
               <span className="footer-note">Prices are in Nigerian naira (₦).</span>
             </div>
             <div>
@@ -608,7 +614,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
             <div>
               <h4>Pickup points</h4>
               <ul className="footer-plain">
-                <li><strong>UNIPORT PICKUP</strong><br />FreshX Laundry Shop, Block A, Mandela Hostel</li>
+                <li><strong>UNIPORT PICKUP</strong><br />Ground floor, Block A, Mandela Hostel, UNIPORT</li>
                 <li><strong>CHOBA PICKUP</strong><br />Bahamas Estate, opposite Choba Campus</li>
               </ul>
               <p className="footer-hours">Mon–Fri 10am–6pm · Sat 10am–4pm</p>
@@ -617,7 +623,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
           </div>
           <div className="container footer-bottom">
             <span>© {new Date().getFullYear()} Omniseller. All rights reserved.</span>
-            <span>Pickup at UNIPORT and CHOBA.</span>
+            <span>Pickup at UNIPORT and CHOBA. Delivery across Port Harcourt.</span>
           </div>
         </footer>
 

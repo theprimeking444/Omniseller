@@ -193,6 +193,22 @@ function initDb(): Database.Database {
   }
   db.prepare("UPDATE users SET vendor_status = 'approved' WHERE role = 'vendor' AND vendor_status IS NULL").run();
 
+  // Vendor application details (two-phase onboarding) live on the same account.
+  const VENDOR_COLUMNS: [string, string][] = [
+    ['store_name', 'TEXT'], ['vendor_full_name', 'TEXT'], ['vendor_phone', 'TEXT'], ['nin', 'TEXT'],
+    ['nin_status', "TEXT NOT NULL DEFAULT 'none'"], ['id_document', 'TEXT'], ['bank_name', 'TEXT'],
+    ['bank_account_name', 'TEXT'], ['bank_account_no', 'TEXT'], ['vendor_selfie', 'TEXT'], ['vendor_address', 'TEXT'],
+    ['vendor_city', 'TEXT'], ['vendor_type', "TEXT NOT NULL DEFAULT 'individual'"], ['vendor_cac', 'TEXT'],
+    ['vendor_fee_paid', 'INTEGER NOT NULL DEFAULT 0'], ['vendor_applied_at', 'TEXT'], ['vendor_note', 'TEXT'],
+  ];
+  for (const [name, def] of VENDOR_COLUMNS) {
+    if (!userCols.some((c) => c.name === name)) db.exec(`ALTER TABLE users ADD COLUMN ${name} ${def}`);
+  }
+
+  // Copy and pickup address updates for older databases.
+  db.prepare('UPDATE pickup_points SET address = ? WHERE address = ?').run('Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Laundry Shop, Block A, Mandela Hostel');
+  db.prepare("UPDATE banners SET cta_label = 'Shop now' WHERE cta_label = 'Start shopping'").run();
+
   ensureAdmin(db);
   seedIfNeeded(db);
   migrateCatalogue(db);
@@ -450,7 +466,7 @@ export function getDb(): Database.Database {
 
 export const PRODUCT_SELECT = `
   SELECT p.*, c.name AS category_name, c.slug AS category_slug, c.icon AS category_icon,
-    u.name AS vendor_name,
+    u.name AS vendor_name, u.store_name AS store_name,
     COALESCE((SELECT ROUND(AVG(r.rating), 1) FROM reviews r WHERE r.product_id = p.id), 0) AS rating,
     (SELECT COUNT(*) FROM reviews r WHERE r.product_id = p.id) AS review_count
   FROM products p

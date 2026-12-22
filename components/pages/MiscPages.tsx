@@ -99,7 +99,7 @@ export function WishlistPage() {
         <EmptyState
           icon={<Heart size={30} />}
           title="Sign in to see your wishlist"
-          text="Tap the heart on any product to keep it here for later."
+          text="Tap the heart on any product to save it before it sells out."
           action={<button type="button" className="btn btn-primary" onClick={() => openAuth('login', '/wishlist')}>Sign in <ArrowRight size={16} /></button>}
         />
       </div>
@@ -119,8 +119,8 @@ export function WishlistPage() {
         <EmptyState
           icon={<Heart size={30} />}
           title="Nothing saved yet"
-          text="When something catches your eye, tap the heart and it will wait for you here."
-          action={<AppLink href="/search" className="btn btn-primary">Find something you like <ArrowRight size={16} /></AppLink>}
+          text="When something catches your eye, tap the heart so you do not lose it."
+          action={<AppLink href="/search" className="btn btn-primary">Shop now <ArrowRight size={16} /></AppLink>}
         />
       ) : (
         <div className="product-grid">
@@ -489,7 +489,7 @@ export function HelpPage() {
   }, []);
 
   const faqs: { q: string; a: string }[] = useMemo(() => [
-    { q: 'How do I place an order?', a: 'Browse or search for an item, choose any size or colour, and add it to your cart. When you are ready, go to checkout, choose a pickup point and pay. We only ask you to sign in at checkout.' },
+    { q: 'How do I place an order?', a: 'Browse or search for an item, choose any size or colour, and add it to your cart. Then tap Go to checkout, choose a pickup point and pay. Sign in is required during checkout. Popular items sell fast, so do not wait too long.' },
     { q: 'Why does an item say “Sold out”?', a: 'It means the item has no stock left for now. You can save it to your wishlist and check again later.' },
     { q: 'How do payments work?', a: config.paystackEnabled ? 'Payments are handled by Paystack. You can pay by card, bank transfer or USSD on their secure page. Your order is confirmed after Paystack tells us the payment went through.' : 'Paystack is not connected to this copy yet, so checkout currently uses a clearly marked test payment. No real money is charged. Once PAYSTACK_SECRET_KEY is added, live Paystack payments switch on automatically.' },
     { q: 'When will my order be ready?', a: 'We update your order in three steps: Placed, Confirmed and Ready for pickup. Follow it under Orders. When it is ready, the status changes and your collection code appears on the order page.' },
@@ -497,8 +497,8 @@ export function HelpPage() {
     { q: 'What are the pickup hours?', a: 'Both pickup points are open Monday to Friday, 10:00 AM to 6:00 PM, and Saturday, 10:00 AM to 4:00 PM. They are closed on Sunday. If hours change, the checkout page shows the latest times.' },
     { q: 'Can I cancel or get a refund?', a: 'Contact support with your order reference as soon as possible. If an order has not been collected, admin can cancel it and release the stock. Refunds for paid orders are recorded on the order and processed back through Paystack.' },
     { q: 'How do reviews work?', a: 'Sign in, open any product page and click “Write a review”. You can give a rating from 1 to 5, write a review and add up to 3 photos. You can also review items from a collected order on the Pending reviews page.' },
-    { q: 'Why don’t I see shop names?', a: 'Omniseller shows goods only. Vendor names, shops and profiles stay private. That keeps the focus on the product, price and honest reviews.' },
-    { q: 'How do I sell on Omniseller?', a: 'Open a vendor account from the “Sell on Omniseller” link. Add your goods with photos, price, stock and variants. New listings go live only after an admin approves them.' },
+    { q: 'Can I search by store?', a: 'Yes. Use the Store filter on the search page, or tap a store name on any product. You can copy the store link and share it. Buyers stay on Omniseller.' },
+    { q: 'How do I sell on Omniseller?', a: 'Open the “Sell on Omniseller” page and apply with your one Omniseller account. Phase 1 collects your full name, phone, NIN, ID photo, selfie and OPay or PalmPay details. Phase 2 collects your store name, city and address. An admin approves or rejects your application. After approval, add your goods with photos, price, the exact stock you have, and variants. New listings go live only after an admin approves them.' },
     { q: 'How do I use a voucher?', a: 'Open the Vouchers page, copy a code, and paste it into the voucher box on the checkout page. Tap Apply to see the discount before you pay. Only one voucher can be used per order.' },
   ], [config.paystackEnabled]);
 
@@ -542,7 +542,8 @@ export function HelpPage() {
             <h2><Mail size={20} /> Contact support</h2>
             <p>Include your order reference so we can help faster.</p>
             <a href="mailto:support@omniseller.ng" className="btn btn-dark btn-block"><Mail size={16} /> support@omniseller.ng</a>
-            <p className="summary-help">We reply within one working day. For urgent pickup issues, speak to the staff at your pickup point and share your order code.</p>
+            <p className="summary-help">We reply within one working day. For urgent pickup issues, contact 08100000000.</p>
+            <a href="https://wa.me/2348100000000" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-block">Chat on WhatsApp: 08100000000</a>
           </section>
 
           <section className="help-card" data-reveal>
@@ -586,8 +587,8 @@ export function LoginPage() {
           text={`Signed in with ${user.email}.`}
           action={
             <div className="inline-actions">
-              <AppLink href={user.role === 'admin' ? '/admin' : user.role === 'vendor' ? '/vendor' : '/account'} className="btn btn-primary">Go to your {user.role === 'admin' ? 'dashboard' : user.role === 'vendor' ? 'dashboard' : 'account'}</AppLink>
-              <AppLink href="/" className="btn btn-outline">Back to shop</AppLink>
+              <AppLink href={user.role === 'admin' ? '/admin' : user.vendor_status === 'approved' ? '/vendor' : '/account'} className="btn btn-primary">View my Dashboard</AppLink>
+              <AppLink href="/" className="btn btn-outline">Shop now</AppLink>
             </div>
           }
         />
@@ -608,22 +609,22 @@ export function LoginPage() {
             onSuccess={async (u) => {
               await refreshUser();
               bump();
-              const target = next !== '/' ? next : u.role === 'admin' ? '/admin' : u.role === 'vendor' ? '/vendor' : '/';
-              toast(u.role === 'admin' ? 'Signed in to the admin dashboard.' : 'Welcome back.');
+              const target = next !== '/' ? next : u.role === 'admin' ? '/admin' : u.vendor_status === 'approved' ? '/vendor' : '/';
+              toast(u.role === 'admin' ? 'Signed in to the dashboard.' : 'Signed in. Continue where you stopped.');
               navigate(target);
             }}
           />
         </div>
         <aside className="login-side" data-reveal>
           <span className="eyebrow light">Why sign in?</span>
-          <h2>One account. A simpler shop.</h2>
+          <h2>One account. Shop, sell and track.</h2>
           <ul>
             <li><span><Package size={19} /></span><div><strong>Track every order</strong><p>See when it is confirmed, ready for pickup and collected.</p></div></li>
-            <li><span><Heart size={19} /></span><div><strong>Keep a wishlist</strong><p>Save the things you love and come back when you are ready.</p></div></li>
+            <li><span><Heart size={19} /></span><div><strong>Keep a wishlist</strong><p>Save the things you love before they sell out.</p></div></li>
             <li><span><MessageSquareText size={19} /></span><div><strong>Review what you collect</strong><p>Help the next shopper with honest ratings, words and photos.</p></div></li>
             <li><span><Ticket size={19} /></span><div><strong>Use vouchers</strong><p>See available codes and apply them at checkout.</p></div></li>
           </ul>
-          <p className="login-note">You do not need an account to browse or fill a cart. We only ask when you are ready to order.</p>
+          <p className="login-note">Sign in is required during checkout. You can browse and fill your cart first. Your one account also holds your vendor room if you sell.</p>
         </aside>
       </div>
     </div>

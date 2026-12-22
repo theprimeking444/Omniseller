@@ -51,6 +51,12 @@ export async function GET(request: Request) {
       params.push(category);
     }
 
+    const store = (p.get('store') || '').trim();
+    if (store) {
+      where.push('u.store_name = ? COLLATE NOCASE');
+      params.push(store);
+    }
+
     const min = Number(p.get('min'));
     if (Number.isFinite(min) && p.get('min')) {
       where.push('p.price >= ?');
@@ -93,7 +99,7 @@ export async function GET(request: Request) {
     const offset = (page - 1) * limit;
 
     const totalRow = db
-      .prepare(`SELECT COUNT(*) AS n FROM products p JOIN categories c ON c.id = p.category_id ${whereSql}`)
+      .prepare(`SELECT COUNT(*) AS n FROM products p JOIN categories c ON c.id = p.category_id LEFT JOIN users u ON u.id = p.vendor_id ${whereSql}`)
       .get(...params) as { n: number };
     const rows = db
       .prepare(`${PRODUCT_SELECT} ${whereSql} ORDER BY ${orderBy} LIMIT ? OFFSET ?`)
@@ -114,8 +120,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (!user) return jsonError('Please sign in first.', 401);
-  if (user.role !== 'admin' && user.role !== 'vendor') return jsonError('Only approved seller accounts can add products.', 403);
-  if (user.role === 'vendor' && user.vendor_status !== 'approved') return jsonError('Your vendor account is waiting for admin approval. You can list goods after an admin accepts your application.', 403);
+  if (user.role !== 'admin' && user.vendor_status !== 'approved') return jsonError('Only approved seller accounts can add products.', 403);
 
   try {
     const body = await request.json();

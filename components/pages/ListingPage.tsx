@@ -6,6 +6,14 @@ import { useStore } from '../StoreContext';
 import { AppLink, CategoryIcon, EmptyState, ProductCard, ProductGridSkeleton } from '../ui';
 import type { Product } from '@/lib/types';
 
+function StoreIcon() {
+  return (
+    <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 9.5 5.5 4h13L20 9.5" /><path d="M4 9.5a2.7 2.7 0 0 0 5.3 0 2.7 2.7 0 0 0 5.4 0 2.7 2.7 0 0 0 5.3 0" /><path d="M5.5 12.2V20h13v-7.8" />
+    </svg>
+  );
+}
+
 const SORTS = [
   { value: 'popular', label: 'Most popular' },
   { value: 'newest', label: 'Newest first' },
@@ -34,6 +42,20 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
   const [inStock, setInStock] = useState(query.get('in_stock') === '1');
   const [flash, setFlash] = useState(query.get('flash') === '1');
   const [fresh, setFresh] = useState(query.get('new') === '1');
+  const [store, setStore] = useState(query.get('store') || '');
+  const [stores, setStores] = useState<{ store_name: string; product_count: number }[]>([]);
+
+  useEffect(() => {
+    setStore(query.get('store') || '');
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [route]);
+
+  useEffect(() => {
+    fetch('/api/stores', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => setStores(Array.isArray(data.stores) ? data.stores : []))
+      .catch(() => {});
+  }, []);
 
   const page = Math.max(1, Number(query.get('page')) || 1);
 
@@ -92,6 +114,7 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
     if (inStock) p.set('in_stock', '1');
     if (flash) p.set('flash', '1');
     if (fresh) p.set('new', '1');
+    if (store) p.set('store', store);
     const qs = p.toString();
     navigate(qs ? `${path}?${qs}` : path);
     setDrawer(false);
@@ -106,12 +129,14 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
     setInStock(false);
     setFlash(false);
     setFresh(false);
+    setStore('');
     if (categorySlug) navigate(path);
     else if (activeCategory) navigate(`/category/${activeCategory}`);
     else navigate('/search');
   }
 
-  const hasFilters = Boolean(q || query.get('min') || query.get('max') || query.get('rating') || query.get('in_stock') || query.get('flash') || query.get('new') || query.get('sort'));
+  const storeParam = query.get('store') || '';
+  const hasFilters = Boolean(q || storeParam || query.get('min') || query.get('max') || query.get('rating') || query.get('in_stock') || query.get('flash') || query.get('new') || query.get('sort'));
 
   const chips: { label: string; url: string }[] = [];
   if (query.get('q')) chips.push({ label: `Search: ${query.get('q')}`, url: urlWith({ q: null }) });
@@ -121,9 +146,11 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
   if (query.get('in_stock')) chips.push({ label: 'In stock', url: urlWith({ in_stock: null }) });
   if (query.get('flash')) chips.push({ label: 'Flash sale', url: urlWith({ flash: null }) });
   if (query.get('new')) chips.push({ label: 'New in', url: urlWith({ new: null }) });
+  if (storeParam) chips.push({ label: `Store: ${storeParam}`, url: urlWith({ store: null }) });
 
   let title = 'All products';
-  if (category) title = category.name;
+  if (storeParam) title = `Store: ${storeParam}`;
+  else if (category) title = category.name;
   else if (query.get('flash')) title = 'Flash Sales';
   else if (query.get('new')) title = 'New Arrivals';
   else if (query.get('q')) title = `Results for “${query.get('q')}”`;
@@ -157,6 +184,17 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
           ))}
         </div>
       </div>
+      {stores.length > 0 && (
+        <div className="filter-block">
+          <h4>Search by store</h4>
+          <select value={store} onChange={(e) => setStore(e.target.value)} aria-label="Choose a store">
+            <option value="">All stores</option>
+            {stores.map((s) => (
+              <option key={s.store_name} value={s.store_name}>{s.store_name} ({s.product_count})</option>
+            ))}
+          </select>
+        </div>
+      )}
       <div className="filter-block">
         <h4>Quick filters</h4>
         <label className="check-row"><input type="checkbox" checked={inStock} onChange={(e) => setInStock(e.target.checked)} /><span>In stock only</span></label>
@@ -192,6 +230,24 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
           <h1>{title}</h1>
           <p className="listing-sub">{loading ? 'Loading products…' : `${total} ${total === 1 ? 'product' : 'products'} found`}</p>
         </div>
+        {stores.length > 0 && (
+          <div className="listing-sort listing-store-pick">
+            <label htmlFor="store-select">Store</label>
+            <select
+              id="store-select"
+              value={storeParam}
+              onChange={(e) => {
+                setStore(e.target.value);
+                navigate(urlWith({ store: e.target.value || null }));
+              }}
+            >
+              <option value="">All stores</option>
+              {stores.map((s) => (
+                <option key={s.store_name} value={s.store_name}>{s.store_name}</option>
+              ))}
+            </select>
+          </div>
+        )}
         <div className="listing-sort">
           <label htmlFor="sort-select">Sort by</label>
           <select
@@ -215,6 +271,13 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
               <CategoryIcon name={c.icon} size={15} /> {c.name}
             </AppLink>
           ))}
+        </div>
+      )}
+
+      {storeParam && (
+        <div className="category-banner store-banner" data-reveal>
+          <span className="cat-circle cat-circle-lg"><StoreIcon /></span>
+          <p>You are shopping the <strong>{storeParam}</strong> store on Omniseller. Copy this page link to share the store. Every order stays safe inside Omniseller.</p>
         </div>
       )}
 

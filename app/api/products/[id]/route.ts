@@ -22,7 +22,7 @@ export async function GET(_request: Request, ctx: Ctx) {
     const row = findProduct(id);
     if (!row) return jsonError('We could not find this product.', 404);
     const user = await getCurrentUser();
-    const allowed = row.status === 'approved' || user?.role === 'admin' || (user?.role === 'vendor' && Number(row.vendor_id) === user.id);
+    const allowed = row.status === 'approved' || user?.role === 'admin' || (Number(row.vendor_id) === user?.id && Boolean(user?.vendor_status));
     if (!allowed) return jsonError('We could not find this product.', 404);
 
     const db = getDb();
@@ -54,11 +54,11 @@ export async function PATCH(request: Request, ctx: Ctx) {
   if (!user) return jsonError('Please sign in first.', 401);
   try {
     const { id } = await ctx.params;
-    if (user.role === 'vendor' && user.vendor_status !== 'approved') return jsonError('Your vendor account is waiting for admin approval. You can list goods after an admin accepts your application.', 403);
+    if (user.role !== 'admin' && user.vendor_status !== 'approved') return jsonError('Your vendor application is waiting for admin approval. You can list goods after an admin accepts it.', 403);
     const existing = findProduct(id);
     if (!existing) return jsonError('We could not find this product.', 404);
     const isAdmin = user.role === 'admin';
-    const isOwner = user.role === 'vendor' && Number(existing.vendor_id) === user.id;
+    const isOwner = user.role !== 'admin' && Number(existing.vendor_id) === user.id;
     if (!isAdmin && !isOwner) return jsonError('You cannot change this product.', 403);
 
     const body = (await request.json()) as Record<string, unknown>;
@@ -123,7 +123,7 @@ export async function DELETE(_request: Request, ctx: Ctx) {
     const row = findProduct(id);
     if (!row) return jsonError('We could not find this product.', 404);
     const isAdmin = user.role === 'admin';
-    const isOwner = user.role === 'vendor' && Number(row.vendor_id) === user.id;
+    const isOwner = user.role !== 'admin' && Number(row.vendor_id) === user.id;
     if (!isAdmin && !isOwner) return jsonError('You cannot delete this product.', 403);
     getDb().prepare('DELETE FROM products WHERE id = ?').run(row.id);
     return NextResponse.json({ ok: true });

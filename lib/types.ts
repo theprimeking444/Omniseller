@@ -7,6 +7,9 @@ export type User = {
   phone: string | null;
   role: Role;
   vendor_status?: 'pending' | 'approved' | 'rejected' | null;
+  store_name?: string | null;
+  nin_status?: string | null;
+  vendor_fee_paid?: number | null;
   picture: string | null;
   active?: number;
   created_at?: string;
@@ -39,6 +42,7 @@ export type Product = {
   images: string[];
   vendor_id: number | null;
   vendor_name?: string | null;
+  store_name?: string | null;
   is_sample: number;
   status: 'approved' | 'pending' | 'rejected';
   reject_reason?: string | null;

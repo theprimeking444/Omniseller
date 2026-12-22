@@ -92,6 +92,12 @@ export default function CheckoutPage() {
   const discount = voucher ? Math.min(voucher.discount, subtotal) : 0;
   const total = Math.max(0, subtotal - discount);
   const blocked = lines.some((l) => l.unavailable);
+  const waSummary = lines
+    .map(({ item, title }) => `${title}${item.size ? ` (size ${item.size}` + (item.color ? `, ${item.color})` : ')') : item.color ? ` (${item.color})` : ''} x${item.qty}`)
+    .join(', ');
+  const waLink = `https://wa.me/2348100000000?text=${encodeURIComponent(
+    `Hello Omniseller, I want delivery. My location is not on the pickup list.\nItems: ${waSummary}\nOrder total: ${naira(total)}\nName: ${name || '-'}\nPhone: ${phone || '-'}\nDelivery area and address: `,
+  )}`;
 
   async function applyVoucher() {
     setVoucherError('');
@@ -232,7 +238,7 @@ export default function CheckoutPage() {
                 <div className="summary-total"><span>Estimated total</span><strong>{naira(subtotal)}</strong></div>
               </>
             )}
-            <p className="summary-help">We only ask for an account when you are ready to order, so you can browse and fill your cart freely.</p>
+            <p className="summary-help">Sign in is required during checkout. Your cart stays exactly as it is, and you come straight back here.</p>
           </aside>
         </div>
       </div>
@@ -257,7 +263,7 @@ export default function CheckoutPage() {
       <div className="page-head">
         <span className="eyebrow">Secure checkout</span>
         <h1>Checkout</h1>
-        <p>Choose your pickup point, check your details and pay securely. No delivery fee.</p>
+        <p>Choose pickup at UNIPORT or CHOBA for free, or ask for delivery around Port Harcourt on WhatsApp. Check your details and pay securely.</p>
       </div>
 
       <div className="checkout-steps">
@@ -329,7 +335,14 @@ export default function CheckoutPage() {
               </div>
             )}
             <div className="pickup-reminder">
-              <strong>Before you go:</strong> wait for the “Ready for pickup” status. Bring your order code, which appears on your order page when it is ready.
+              <strong>Before you go:</strong> Wait for the “Ready for pickup” status. Bring your order code, which appears on your order page when it is ready.
+            </div>
+            <div className="delivery-fallback">
+              <div>
+                <strong>Location not listed / Outside state</strong>
+                <p>We deliver around Port Harcourt beyond Choba, including GRA, NTA and Ozuoba. A typical dispatch in Port Harcourt is about ₦500. Send your order summary and address on WhatsApp and our team will confirm the delivery fee, or tell you the pickup point closest to you.</p>
+              </div>
+              <a href={waLink} target="_blank" rel="noopener noreferrer" className="btn btn-dark"><WhatsAppGlyph /> Get a delivery quote on WhatsApp</a>
             </div>
           </section>
 
@@ -394,6 +407,14 @@ export default function CheckoutPage() {
         </aside>
       </form>
     </div>
+  );
+}
+
+function WhatsAppGlyph() {
+  return (
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.2-5.3A8.5 8.5 0 1 1 21 11.5z" />
+    </svg>
   );
 }
 

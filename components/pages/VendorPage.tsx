@@ -2,10 +2,10 @@
 
 import React, { useCallback, useEffect, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, Ban, Boxes, CircleAlert, CircleCheck, Clock, ImagePlus, LayoutDashboard, LogOut, Package, Pencil, Plus, ReceiptText, RefreshCw, ShieldCheck, Store, Trash2, Upload, X,
+  ArrowRight, Boxes, CircleCheck, Clock, ImagePlus, LayoutDashboard, Package, Pencil, Plus, ReceiptText, Store, Trash2, Upload, X,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
-import AuthForm from '../AuthForm';
+import VendorApply from './VendorApply';
 import { Alert, AppLink, EmptyState, ProductImage, Spinner, StatusPill } from '../ui';
 import { naira, statusTone } from '@/lib/format';
 import type { Order, Product } from '@/lib/types';
@@ -34,8 +34,7 @@ function productStatus(status: string) {
 }
 
 export default function VendorPage() {
-  const { user, authReady, refreshUser, logout, categories, toast, bump, navigate } = useStore();
-  const [authMode, setAuthMode] = useState<'login' | 'signup'>('signup');
+  const { user, authReady, refreshUser, categories, toast, bump } = useStore();
   const [products, setProducts] = useState<Product[]>([]);
   const [orders, setOrders] = useState<VendorOrder[]>([]);
   const [loading, setLoading] = useState(false);
@@ -65,13 +64,13 @@ export default function VendorPage() {
   }, []);
 
   useEffect(() => {
-    if (user?.role === 'vendor' && user.vendor_status === 'approved') load();
+    if (user && user.vendor_status === 'approved') load();
   }, [user, load]);
 
   // A vendor waiting for approval checks again when the page opens or the user clicks Check again.
   useEffect(() => {
-    if (authReady && user?.role === 'vendor' && user.vendor_status !== 'approved') refreshUser();
-  }, [authReady, user?.role, user?.vendor_status, refreshUser]);
+    if (authReady && user && user.vendor_status === 'pending') refreshUser();
+  }, [authReady, user, refreshUser]);
 
   function openAdd() {
     setEditing(null);
@@ -204,84 +203,9 @@ export default function VendorPage() {
     return <div className="container page-pad"><div className="sk sk-line" style={{ width: '100%', height: 260 }} /></div>;
   }
 
-  // ── Visitor: vendor landing and registration ─────────────────────────────
-  if (!user) {
-    return (
-      <div className="container page-pad">
-        <div className="vendor-landing">
-          <div className="vendor-pitch" data-reveal>
-            <span className="eyebrow">Sell on Omniseller</span>
-            <h1>Your goods. Our storefront. One simple dashboard.</h1>
-            <p className="lead">Apply for a vendor account. An admin must accept your application before you can add goods. After that, add products with photos, prices and variants, and every new listing is checked before it goes live.</p>
-            <ul className="vendor-benefits">
-              <li><span><Boxes size={19} /></span><div><strong>Add real goods</strong><p>Photos, price, stock, sizes and colours in one form.</p></div></li>
-              <li><span><ShieldCheck size={19} /></span><div><strong>Admin checks first</strong><p>Your vendor account needs admin approval. New and edited listings also wait for approval.</p></div></li>
-              <li><span><Package size={19} /></span><div><strong>Pickup handled at UNIPORT &amp; CHOBA</strong><p>Customers collect from our pickup points. You focus on your goods.</p></div></li>
-            </ul>
-            <div className="vendor-pitch-note"><Store size={17} /> Vendor accounts are separate from customer accounts. You can use the same email if you like.</div>
-          </div>
-          <div className="vendor-auth-card" data-reveal>
-            <AuthForm
-              mode={authMode}
-              onModeChange={setAuthMode}
-              role="vendor"
-              next="/vendor"
-              onSuccess={async (u) => {
-                await refreshUser();
-                bump();
-                if (u.role === 'vendor' && u.vendor_status === 'approved') toast('Welcome to your vendor dashboard.');
-                else if (u.role === 'vendor') toast('Your vendor application was sent. An admin will review it.');
-                else toast('You are signed in, but this is not a vendor account.');
-              }}
-            />
-          </div>
-        </div>
-      </div>
-    );
-  }
-
-  if (user.role !== 'vendor') {
-    return (
-      <div className="container page-pad">
-        <EmptyState
-          icon={<Store size={30} />}
-          title="This area is for vendor accounts"
-          text={`You are signed in as ${user.email} (${user.role}). Vendor tools need a vendor account, so your customer account stays separate.`}
-          action={
-            <div className="inline-actions">
-              {user.role === 'admin' && <AppLink href="/admin" className="btn btn-primary">Go to admin dashboard</AppLink>}
-              {user.role !== 'admin' && <AppLink href="/account" className="btn btn-primary">Go to your account</AppLink>}
-              <button type="button" className="btn btn-outline" onClick={logout}><LogOut size={16} /> Sign out</button>
-            </div>
-          }
-        />
-      </div>
-    );
-  }
-
-  // ── Vendor waiting for admin approval (or not accepted) ────────────────
-  if (user.vendor_status !== 'approved') {
-    const rejected = user.vendor_status === 'rejected';
-    return (
-      <div className="container page-pad">
-        <EmptyState
-          icon={rejected ? <Ban size={30} /> : <Clock size={30} />}
-          title={rejected ? 'Your vendor application was not accepted' : 'Your vendor application is waiting for admin approval'}
-          text={
-            rejected
-              ? 'An admin did not accept this vendor account, so you cannot add goods. Contact Omniseller support if you think this is a mistake.'
-              : 'An admin will review your application before you can add goods. When it is accepted, your vendor dashboard opens here. Check again later.'
-          }
-          action={
-            <div className="inline-actions">
-              <button type="button" className="btn btn-primary" onClick={async () => { await refreshUser(); }}><RefreshCw size={16} /> Check again</button>
-              <AppLink href="/" className="btn btn-outline">Back to the store</AppLink>
-              <button type="button" className="btn btn-outline" onClick={logout}><LogOut size={16} /> Sign out</button>
-            </div>
-          }
-        />
-      </div>
-    );
+  // Visitors, new applicants, pending and rejected accounts all use the vendor gate screen.
+  if (!user || user.vendor_status !== 'approved') {
+    return <VendorApply />;
   }
 
   const live = products.filter((p) => p.status === 'approved').length;
@@ -295,12 +219,13 @@ export default function VendorPage() {
     <div className="container page-pad">
       <div className="dash-head" data-reveal>
         <div>
-          <span className="eyebrow">Vendor dashboard</span>
+          <span className="eyebrow">Vendor dashboard{user.store_name ? ` · ${user.store_name}` : ''}</span>
           <h1>Welcome, {user.name.split(' ')[0]}</h1>
           <p>Add your goods and follow orders that include your items. Only admins see approval controls.</p>
         </div>
         <div className="dash-head-actions">
-          <AppLink href="/search" className="btn btn-outline">View store</AppLink>
+          <AppLink href="/account" className="btn btn-outline">Switch to my account</AppLink>
+          <AppLink href="/search" className="btn btn-outline">Shop now</AppLink>
           <button type="button" className="btn btn-primary" onClick={openAdd}><Plus size={17} /> Add product</button>
         </div>
       </div>

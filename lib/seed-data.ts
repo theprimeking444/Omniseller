@@ -767,8 +767,8 @@ export const SEED_BANNERS: Omit<Banner, 'id'>[] = [
   {
     eyebrow: 'Omniseller',
     title: 'Good finds. Fair prices. One pickup.',
-    subtitle: 'A simpler way to shop the things you love, with pickup points close to campus.',
-    cta_label: 'Start shopping',
+    subtitle: 'Port Harcourt to South-South, Nigeria and Africa. Shop beauty, fashion and more at prices that sell out fast.',
+    cta_label: 'Shop now',
     cta_link: '/search',
     theme: 'default',
     tone: 'cream',
@@ -780,7 +780,7 @@ export const SEED_BANNERS: Omit<Banner, 'id'>[] = [
 export const SEED_PICKUP_POINTS: Omit<PickupPoint, 'id'>[] = [
   {
     name: 'UNIPORT PICKUP',
-    address: 'FreshX Laundry Shop, Block A, Mandela Hostel',
+    address: 'Ground floor, Block A, Mandela Hostel, UNIPORT',
     weekday_label: 'Monday to Friday',
     weekday_open: '10:00',
     weekday_close: '18:00',

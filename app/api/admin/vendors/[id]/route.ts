@@ -13,18 +13,19 @@ export async function PATCH(request: Request, ctx: Ctx) {
   try {
     const { id } = await ctx.params;
     const db = getDb();
-    const target = db.prepare('SELECT id, name, role FROM users WHERE id = ?').get(Number(id)) as
-      | { id: number; name: string; role: string }
+    const target = db.prepare('SELECT id, name, vendor_status FROM users WHERE id = ?').get(Number(id)) as
+      | { id: number; name: string; vendor_status: string | null }
       | undefined;
-    if (!target || target.role !== 'vendor') return jsonError('Vendor account not found.', 404);
+    if (!target || !target.vendor_status) return jsonError('Vendor application not found.', 404);
     const body = await request.json().catch(() => ({}));
     const action = String(body.action || '');
     if (action === 'approve') {
-      db.prepare("UPDATE users SET vendor_status = 'approved', active = 1 WHERE id = ?").run(target.id);
+      // Approval also confirms the NIN check, since an admin has seen the NIN, ID and selfie.
+      db.prepare("UPDATE users SET vendor_status = 'approved', active = 1, nin_status = 'verified' WHERE id = ?").run(target.id);
       return NextResponse.json({ message: `${target.name} can now list goods.` });
     }
     if (action === 'reject') {
-      db.prepare("UPDATE users SET vendor_status = 'rejected' WHERE id = ?").run(target.id);
+      db.prepare("UPDATE users SET vendor_status = 'rejected', nin_status = 'failed' WHERE id = ?").run(target.id);
       return NextResponse.json({ message: `${target.name} was not approved as a vendor.` });
     }
     return jsonError('Choose approve or reject.');

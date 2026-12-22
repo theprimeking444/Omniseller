@@ -3,7 +3,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowRight, Minus, Plus, ShieldCheck, ShoppingBag, Trash2 } from 'lucide-react';
 import { useStore } from '../StoreContext';
-import { AppLink, EmptyState, ProductImage } from '../ui';
+import { AppLink, EmptyState, Modal, ProductImage } from '../ui';
 import { naira } from '@/lib/format';
 import type { Product } from '@/lib/types';
 
@@ -11,6 +11,7 @@ export default function CartPage() {
   const { cart, updateQty, removeFromCart, openAuth, user, navigate, cartLoaded, dataVersion } = useStore();
   const [live, setLive] = useState<Record<number, Product>>({});
   const [checked, setChecked] = useState(false);
+  const [toRemove, setToRemove] = useState<{ productId: number; size: string | null; color: string | null; title: string } | null>(null);
 
   const ids = useMemo(() => Array.from(new Set(cart.map((i) => i.productId))), [cart]);
 
@@ -69,9 +70,9 @@ export default function CartPage() {
         <div className="page-head"><span className="eyebrow">Almost yours</span><h1>Your cart</h1></div>
         <EmptyState
           icon={<ShoppingBag size={30} />}
-          title="Your cart is feeling light"
-          text="Browse perfume, fashion, watches and more. Add something you like and it will wait for you here."
-          action={<AppLink href="/search" className="btn btn-primary">Start shopping <ArrowRight size={16} /></AppLink>}
+          title="Your cart is empty."
+          text="Popular items sell fast. Add your favorites before they're gone."
+          action={<AppLink href="/search" className="btn btn-primary">Shop Now! <ArrowRight size={16} /></AppLink>}
         />
       </div>
     );
@@ -119,7 +120,7 @@ export default function CartPage() {
                   <button type="button" onClick={() => updateQty(item.productId, item.size, item.color, item.qty + 1)} disabled={item.qty >= Math.max(1, stock)} aria-label={`Increase quantity of ${title}`}><Plus size={15} /></button>
                 </div>
                 <strong className="cart-line-total">{naira(price * item.qty)}</strong>
-                <button type="button" className="cart-remove" onClick={() => removeFromCart(item.productId, item.size, item.color)}>
+                <button type="button" className="cart-remove" onClick={() => setToRemove({ productId: item.productId, size: item.size, color: item.color, title })}>
                   <Trash2 size={15} /> Remove
                 </button>
               </div>
@@ -135,14 +136,45 @@ export default function CartPage() {
           <div className="summary-note">No delivery fee. Pick up at UNIPORT or CHOBA when your order is ready.</div>
           <div className="summary-total"><span>Total</span><strong>{naira(subtotal)}</strong></div>
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={checkout} disabled={blocked || !checked}>
-            {!user ? 'Sign in to checkout' : 'Proceed to checkout'} <ArrowRight size={18} />
+            Go to checkout <ArrowRight size={18} />
           </button>
-          {!user && <p className="summary-help">Your cart stays exactly as it is while you sign in. We only ask for an account when you are ready to order.</p>}
+          {!user && <p className="summary-help">Sign in is required during checkout. Your cart stays exactly as it is while you sign in.</p>}
           {blocked && <p className="summary-help error-text">Remove or adjust the items in red before checkout.</p>}
           <div className="summary-voucher"><AppLink href="/vouchers" className="inline-link">Have a voucher?</AppLink> Apply it on the checkout page.</div>
           <div className="summary-secure"><ShieldCheck size={16} /> Secure payment with Paystack</div>
         </aside>
       </div>
+
+      <Modal open={!!toRemove} onClose={() => setToRemove(null)} title="Remove this item?">
+        {toRemove && (
+          <div className="cart-remove-modal">
+            <p className="cart-remove-q">Are you sure you want to remove <strong>{toRemove.title}</strong> from your cart? <span aria-hidden="true">😢</span></p>
+            <p className="summary-help">Popular items sell fast. Once it is gone, another shopper can take it.</p>
+            <div className="cart-remove-actions">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => {
+                  removeFromCart(toRemove.productId, toRemove.size, toRemove.color);
+                  setToRemove(null);
+                }}
+              >
+                Remove / Keep shopping
+              </button>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => {
+                  setToRemove(null);
+                  checkout();
+                }}
+              >
+                Continue to checkout <ArrowRight size={16} />
+              </button>
+            </div>
+          </div>
+        )}
+      </Modal>
     </div>
   );
 }
