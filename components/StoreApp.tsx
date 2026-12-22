@@ -6,6 +6,7 @@ import {
 } from 'lucide-react';
 import { StoreContext, type AuthMode, type StoreContextValue } from './StoreContext';
 import AuthForm from './AuthForm';
+import { RouteLoader, SplashScreen } from './BrandLoader';
 import { AppLink, AvatarImage, CategoryIcon, Logo, Modal, ThemeDecor } from './ui';
 import HomePage from './pages/HomePage';
 import ListingPage from './pages/ListingPage';
@@ -40,6 +41,11 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [dataVersion, setDataVersion] = useState(0);
   const [searchQ, setSearchQ] = useState('');
+  const [showSplash, setShowSplash] = useState(true);
+  const [routeLoading, setRouteLoading] = useState(false);
+  const [routeLeaving, setRouteLeaving] = useState(false);
+  const navHide = useRef<number | undefined>(undefined);
+  const navDone = useRef<number | undefined>(undefined);
   const toastId = useRef(1);
 
   const path = route.split('?')[0] || '/';
@@ -60,6 +66,23 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     else window.history.pushState({}, '', to);
     setRoute(window.location.pathname + window.location.search);
     window.scrollTo({ top: 0, behavior: 'auto' });
+    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (!reduce) {
+      window.clearTimeout(navHide.current);
+      window.clearTimeout(navDone.current);
+      setRouteLeaving(false);
+      setRouteLoading(true);
+      navHide.current = window.setTimeout(() => setRouteLeaving(true), 560);
+      navDone.current = window.setTimeout(() => {
+        setRouteLoading(false);
+        setRouteLeaving(false);
+      }, 820);
+    }
+  }, []);
+
+  useEffect(() => () => {
+    window.clearTimeout(navHide.current);
+    window.clearTimeout(navDone.current);
   }, []);
 
   useEffect(() => {
@@ -470,6 +493,9 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     <StoreContext.Provider value={ctx}>
       <div className={`app theme-${theme}`}>
         <ThemeDecor theme={theme} />
+
+        {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
+        {routeLoading && !showSplash && <RouteLoader leaving={routeLeaving} />}
 
         <div className="top-strip">
           <div className="strip-ticker">

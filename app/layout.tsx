@@ -23,6 +23,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=Space+Mono:wght@700&family=Fraunces:wght@600;700&display=swap"
           rel="stylesheet"
         />
+        <noscript><style>{`.splash,.route-loader{display:none!important}`}</style></noscript>
       </head>
       <body>{children}</body>
     </html>
