@@ -34,8 +34,9 @@ Open http://localhost:3000.
 | `DATA_DIR` | Folder for the SQLite database and uploads. Default `./data`. |
 | `DATABASE_PATH` | Exact SQLite file path. Optional; overrides the file name inside `DATA_DIR`. |
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | Paystack keys. Leave empty to use marked test payments. |
-| `RESEND_API_KEY` | Key from resend.com. Needed to send password reset emails. Without it, the reset page shows the support email instead. |
-| `EMAIL_FROM` | Sender for reset emails. The name is always "Omniseller". Default is `Omniseller <onboarding@resend.dev>`. After you verify a domain in Resend, use that domain, for example `Omniseller <no-reply@omniseller.ng>`. |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Brevo email API key and one verified sender email. With these set, password reset emails go to any user, with no domain needed. Brevo is used first when both Brevo and Resend are set. |
+| `RESEND_API_KEY` | Key from resend.com. Used when Brevo is not set. Without a verified domain, Resend only sends to your own Resend account email. Without either service, the reset page shows the support email instead. |
+| `EMAIL_FROM` | Resend sender for reset emails. The name is always "Omniseller". Default is `Omniseller <onboarding@resend.dev>`. After you verify a domain in Resend, use that domain, for example `Omniseller <no-reply@omniseller.ng>`. |
 | `PORT` | Server port. Railway sets this for you. Local default is 3000. |
 
 ## Put the code on GitHub
@@ -61,8 +62,8 @@ Replace `YOUR-NAME/omniseller` with your repository. The `.env.local` file and t
    - `ADMIN_EMAIL=admin@omniseller.ng`
    - `ADMIN_PASSWORD=<a strong password>`
    - `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY` when you are ready for live payments
-   - `RESEND_API_KEY=<your Resend key>` so password reset emails can be sent
-   - `EMAIL_FROM=Omniseller <no-reply@omniseller.ng>` with quotes: `EMAIL_FROM="Omniseller <no-reply@omniseller.ng>"` (only after you verify that domain in Resend)
+   - `BREVO_API_KEY=<your Brevo key>` and `BREVO_SENDER_EMAIL=<your verified sender email>` so password reset emails reach every user now (no domain needed)
+   - Or, after you verify a domain in Resend: `RESEND_API_KEY=<your Resend key>` and `EMAIL_FROM="Omniseller <no-reply@omniseller.ng>"`
 5. Open **Settings → Networking → Generate Domain**.
 6. Copy that domain into `NEXT_PUBLIC_APP_URL` and redeploy.
 
