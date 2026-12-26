@@ -18,7 +18,7 @@ export function safeUser(row: Record<string, unknown> | undefined | null): User 
     email: String(row.email),
     phone: row.phone ? String(row.phone) : null,
     role: row.role as User['role'],
-    // One account can be a buyer and a vendor. vendor_status says if the vendor room is open.
+    // A buyer can also sell. vendor_status says if the vendor dashboard is open.
     vendor_status: (row.vendor_status as User['vendor_status']) || (row.role === 'vendor' ? 'pending' : null),
     store_name: row.store_name ? String(row.store_name) : null,
     nin_status: row.nin_status ? String(row.nin_status) : null,

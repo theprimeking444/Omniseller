@@ -209,7 +209,7 @@ export default function AccountPage() {
             {user.vendor_status === 'approved' ? (
               <AppLink href="/vendor" className="quick-card">
                 <span className="quick-icon"><Store size={22} /></span>
-                <div><strong>Vendor dashboard</strong><small>Switch to your store room and manage goods</small></div>
+                <div><strong>Vendor dashboard</strong><small>Manage your goods and vendor orders</small></div>
                 <ChevronRight size={18} />
               </AppLink>
             ) : (
@@ -217,7 +217,7 @@ export default function AccountPage() {
                 <span className="quick-icon"><Store size={22} /></span>
                 <div>
                   <strong>{user.vendor_status === 'pending' ? 'Vendor application' : 'Sell on Omniseller'}</strong>
-                  <small>{user.vendor_status === 'pending' ? 'Waiting for admin approval' : 'Apply with this same account. One login, two rooms.'}</small>
+                  <small>{user.vendor_status === 'pending' ? 'Waiting for admin approval' : 'Apply to sell your goods on Omniseller'}</small>
                 </div>
                 <ChevronRight size={18} />
               </AppLink>
@@ -295,7 +295,7 @@ export default function AccountPage() {
               <div><strong>{user.name}</strong><span>{user.email}</span></div>
             </div>
             <div className="account-role-note">{roleLabel} access</div>
-            <p className="summary-help">Your account holds every room you use: shopping, plus your vendor dashboard once an admin approves your store. Sellers see only the orders that include their goods.</p>
+            <p className="summary-help">Your account holds your shopping, plus your vendor dashboard once an admin approves your store. Sellers see only the orders that include their goods.</p>
           </div>
         </aside>
       </div>

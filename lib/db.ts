@@ -143,6 +143,10 @@ function initDb(): Database.Database {
       voucher_code TEXT,
       status TEXT NOT NULL DEFAULT 'Placed' CHECK(status IN ('Placed','Confirmed','Ready for pickup','Collected','Cancelled','Refunded')),
       order_code TEXT NOT NULL,
+      fulfilment TEXT NOT NULL DEFAULT 'pickup',
+      delivery_location TEXT,
+      delivery_address TEXT,
+      delivery_fee INTEGER NOT NULL DEFAULT 0,
       payment_status TEXT NOT NULL DEFAULT 'pending',
       payment_ref TEXT,
       stock_restored INTEGER NOT NULL DEFAULT 0,
@@ -184,6 +188,29 @@ function initDb(): Database.Database {
       expires_at TEXT NOT NULL,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
+    CREATE TABLE IF NOT EXISTS delivery_locations (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      amount INTEGER NOT NULL DEFAULT 0 CHECK(amount >= 0),
+      active INTEGER NOT NULL DEFAULT 1,
+      sort INTEGER NOT NULL DEFAULT 0
+    );
+    CREATE TABLE IF NOT EXISTS item_requests (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      user_id INTEGER REFERENCES users(id) ON DELETE SET NULL,
+      name TEXT NOT NULL,
+      email TEXT NOT NULL,
+      phone TEXT,
+      title TEXT NOT NULL,
+      details TEXT NOT NULL DEFAULT '',
+      budget INTEGER,
+      notify_email INTEGER NOT NULL DEFAULT 1,
+      notify_browser INTEGER NOT NULL DEFAULT 0,
+      status TEXT NOT NULL DEFAULT 'open' CHECK(status IN ('open','available','closed')),
+      admin_note TEXT,
+      notified_at TEXT,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
     CREATE INDEX IF NOT EXISTS idx_products_category ON products(category_id);
     CREATE INDEX IF NOT EXISTS idx_products_status ON products(status);
     CREATE INDEX IF NOT EXISTS idx_reviews_product ON reviews(product_id);
@@ -211,13 +238,29 @@ function initDb(): Database.Database {
     if (!userCols.some((c) => c.name === name)) db.exec(`ALTER TABLE users ADD COLUMN ${name} ${def}`);
   }
 
+  // Delivery details and charges live on the order.
+  const orderCols = db.prepare('PRAGMA table_info(orders)').all() as { name: string }[];
+  const ORDER_COLUMNS: [string, string][] = [
+    ['fulfilment', "TEXT NOT NULL DEFAULT 'pickup'"], ['delivery_location', 'TEXT'],
+    ['delivery_address', 'TEXT'], ['delivery_fee', 'INTEGER NOT NULL DEFAULT 0'],
+  ];
+  for (const [name, def] of ORDER_COLUMNS) {
+    if (!orderCols.some((c) => c.name === name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${def}`);
+  }
+
   // Copy and pickup address updates for older databases.
   db.prepare('UPDATE pickup_points SET address = ? WHERE address IN (?, ?, ?)').run('FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Laundry Shop, Block A, Mandela Hostel', 'Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT');
   db.prepare("UPDATE banners SET cta_label = 'Shop now' WHERE cta_label = 'Start shopping'").run();
+  db.prepare("UPDATE banners SET subtitle = REPLACE(subtitle, 'Port Harcourt City', 'Portharcourt City') WHERE subtitle LIKE '%Port Harcourt City%'").run();
+  db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('social_links', ?)").run(
+    JSON.stringify({ whatsapp: 'https://whatsapp.com/channel/0029VbABEn6FcovzR9HeDg06', instagram: '', tiktok: '', facebook: '', x: '' }),
+  );
 
   ensureAdmin(db);
   seedIfNeeded(db);
   migrateCatalogue(db);
+  migratePickupChoba(db);
+  seedDeliveryLocations(db);
   return db;
 }
 
@@ -355,6 +398,34 @@ function uniqueSlug(db: Database.Database, base: string): string {
     slug = `${slugify(base)}-${n++}`;
   }
   return slug;
+}
+
+// CHOBA pickup now runs from Bahamas Estate, Choba: Friday 9AM-4PM, Saturday 10AM-3PM.
+function migratePickupChoba(db: Database.Database) {
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'pickup_choba_v2'").get();
+  if (done) return;
+  db.prepare(
+    "UPDATE pickup_points SET address = ?, weekday_label = 'Friday', weekday_open = '09:00', weekday_close = '16:00', saturday_label = 'Saturday', saturday_open = '10:00', saturday_close = '15:00' WHERE name LIKE 'CHOBA%' OR address LIKE '%Bahamas%'",
+  ).run('Bahamas Estate, Choba');
+  db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('pickup_choba_v2', '1')").run();
+}
+
+// Delivery areas in Port Harcourt with their charges. Admin can change them at any time.
+function seedDeliveryLocations(db: Database.Database) {
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'delivery_seeded_v1'").get();
+  if (done) return;
+  const count = db.prepare('SELECT COUNT(*) AS n FROM delivery_locations').get() as { n: number };
+  if (count.n === 0) {
+    const insert = db.prepare('INSERT INTO delivery_locations (name, amount, active, sort) VALUES (?, ?, 1, ?)');
+    const rows: [string, number, number][] = [
+      ['Choba / UNIPORT area', 500, 1],
+      ['Rumuokoro / Ozuoba', 1000, 2],
+      ['Rumuola / NTA / Woji', 1200, 3],
+      ['GRA / Trans-Amadi / Port Harcourt city centre', 1500, 4],
+    ];
+    for (const [name, amount, sort] of rows) insert.run(name, amount, sort);
+  }
+  db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('delivery_seeded_v1', '1')").run();
 }
 
 function seedIfNeeded(db: Database.Database) {

@@ -171,6 +171,9 @@ export default function ProductPage({ slug }: { slug: string }) {
           <div className="pd-info" data-reveal>
             <AppLink href={`/category/${product.category_slug}`} className="pd-cat">{product.category_name}</AppLink>
             <h1>{product.title}</h1>
+            <AppLink href={product.store_name ? `/search?store=${encodeURIComponent(product.store_name)}` : '/search?store=official'} className="pc-store">
+              Sold by <strong>{product.store_name || 'Omniseller Official Store'}</strong>
+            </AppLink>
 
             <div className="pd-rating-row">
               {reviews.length > 0 ? (
@@ -258,7 +261,7 @@ export default function ProductPage({ slug }: { slug: string }) {
             )}
 
             <div className="pd-perks">
-              <div><MapPin size={18} /><span><strong>Pickup at UNIPORT or CHOBA</strong><small>Choose your point at checkout.</small></span></div>
+              <div><MapPin size={18} /><span><strong>Pickup at UNIPORT or CHOBA, or delivery</strong><small>Choose pickup or delivery in Port Harcourt at checkout.</small></span></div>
               <div><CreditCard size={18} /><span><strong>Pay online with Paystack</strong><small>Your payment is confirmed before pickup.</small></span></div>
               <div><ShieldCheck size={18} /><span><strong>Reviews from shoppers</strong><small>Sign in to rate and review any product.</small></span></div>
             </div>
@@ -270,7 +273,7 @@ export default function ProductPage({ slug }: { slug: string }) {
             <span className="eyebrow">The details</span>
             <h2>About this item</h2>
             <p>{product.description}</p>
-            <p className="muted small">Sold and packed by Omniseller. Need help? Visit the <AppLink href="/help" className="inline-link">help page</AppLink>.</p>
+            <p className="muted small">{product.store_name ? `Sold by ${product.store_name} on Omniseller.` : 'Sold and packed by Omniseller Official Store.'} Need help? Visit the <AppLink href="/help" className="inline-link">help page</AppLink>.</p>
           </section>
           <aside className="pd-side-card" data-reveal>
             <h3>How pickup works</h3>
@@ -279,6 +282,7 @@ export default function ProductPage({ slug }: { slug: string }) {
               <li><span>2</span><div><strong>Wait for “Ready for pickup”</strong><p>Track it under Orders.</p></div></li>
               <li><span>3</span><div><strong>Collect and enter your code</strong><p>Show your order code, then confirm collection.</p></div></li>
             </ol>
+            <p className="summary-help">Official Store orders placed before 11:49 PM are ready for pickup the next day. Orders from other vendor stores placed before 6:00 PM are ready for pickup the next day.</p>
           </aside>
         </div>
 
@@ -332,7 +336,7 @@ export default function ProductPage({ slug }: { slug: string }) {
               <div className="be-first-icon"><MessageSquareText size={26} /></div>
               <div>
                 <h3>Be the first to review</h3>
-                <p>Try this item? Share your experience. Sign in, click “Write a review”, pick a rating and add up to 3 photos.</p>
+                <p>Try this item? Share your experience. Sign in, click “Write a review” and pick a rating.</p>
               </div>
             </div>
           ) : (
@@ -348,13 +352,6 @@ export default function ProductPage({ slug }: { slug: string }) {
                   </div>
                   <span className="rating-badge">Rated {r.rating} out of 5</span>
                   <p>{r.body}</p>
-                  {r.photos?.length > 0 && (
-                    <div className="review-photos">
-                      {r.photos.map((src) => (
-                        <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="Customer review photo" /></a>
-                      ))}
-                    </div>
-                  )}
                 </article>
               ))}
             </div>

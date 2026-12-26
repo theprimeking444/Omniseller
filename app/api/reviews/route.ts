@@ -13,11 +13,8 @@ export async function POST(request: Request) {
     const productId = Number(body.product_id || 0);
     const rating = Number(body.rating);
     const text = String(body.body || '').trim();
-    const rawPhotos = Array.isArray(body.photos) ? body.photos : [];
-    const photos = rawPhotos
-      .map((p: unknown) => String(p))
-      .filter((p: string) => p.startsWith('/api/uploads/'))
-      .slice(0, 3);
+    // Reviews no longer take photos.
+    const photos: string[] = [];
     if (!Number.isInteger(rating) || rating < 1 || rating > 5) return jsonError('Choose a rating from 1 to 5.');
     if (text.length < 10) return jsonError('Write at least 10 characters so your review is useful.');
     if (text.length > 1500) return jsonError('Keep your review under 1,500 characters.');

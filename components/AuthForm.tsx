@@ -54,7 +54,7 @@ export default function AuthForm({
   }
 
   const heading = mode === 'login' ? 'Welcome back' : role === 'vendor' ? 'Open your vendor account' : 'Create your account';
-  const sub = mode === 'login' ? 'Sign in to check out, track orders and write reviews.' : role === 'vendor' ? 'Send your vendor application. An admin will accept it before you can add goods.' : 'One account for checkout, order tracking and reviews.';
+  const sub = mode === 'login' ? 'Sign in to check out, track orders and write reviews.' : role === 'vendor' ? 'Send your vendor application. An admin will accept it before you can add goods.' : 'Create an account to check out, track orders and write reviews.';
 
   return (
     <div className="auth-form">

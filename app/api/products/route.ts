@@ -53,9 +53,14 @@ export async function GET(request: Request) {
 
     const store = (p.get('store') || '').trim();
     if (store) {
-      where.push('u.store_name = ? COLLATE NOCASE');
-      params.push(store);
+      if (store.toLowerCase() === 'official' || store.toLowerCase() === 'omniseller official store') {
+        where.push('p.vendor_id IS NULL');
+      } else {
+        where.push('u.store_name = ? COLLATE NOCASE');
+        params.push(store);
+      }
     }
+    if (p.get('official') === '1') where.push('p.vendor_id IS NULL');
 
     const min = Number(p.get('min'));
     if (Number.isFinite(min) && p.get('min')) {

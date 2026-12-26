@@ -17,6 +17,7 @@ import OrdersPage, { OrderDetailPage } from './pages/OrdersPage';
 import AccountPage from './pages/AccountPage';
 import VendorPage from './pages/VendorPage';
 import AdminPage from './pages/AdminPage';
+import RequestItemPage from './pages/RequestItemPage';
 import { CategoriesPage, ForgotPasswordPage, HelpPage, LoginPage, PendingReviewsPage, ResetPasswordPage, VouchersPage, WishlistPage } from './pages/MiscPages';
 import { getTheme } from '@/lib/themes';
 import type { CartItem, Category, Product, User } from '@/lib/types';
@@ -41,6 +42,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [dataVersion, setDataVersion] = useState(0);
   const [searchQ, setSearchQ] = useState('');
+  const [socials, setSocials] = useState<Record<string, string>>({});
   const [showSplash, setShowSplash] = useState(true);
   const [routeLoading, setRouteLoading] = useState(false);
   const [routeLeaving, setRouteLeaving] = useState(false);
@@ -173,7 +175,47 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     refreshUser();
     refreshCategories();
     refreshConfig();
+    fetch('/api/socials', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => setSocials((data.links || {}) as Record<string, string>))
+      .catch(() => {});
   }, [refreshUser, refreshCategories, refreshConfig]);
+
+  // Tell customers when an item they asked for becomes available (browser notification).
+  useEffect(() => {
+    if (!user) return;
+    let cancelled = false;
+    fetch('/api/item-requests', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled || typeof Notification === 'undefined' || Notification.permission !== 'granted') return;
+        const list = (data.requests || []) as { id: number; title: string; status: string; notify_browser: number }[];
+        let shown: number[] = [];
+        try {
+          shown = JSON.parse(localStorage.getItem('omni_req_notified') || '[]');
+        } catch {
+          shown = [];
+        }
+        const fresh = list.filter((r) => r.status === 'available' && r.notify_browser && !shown.includes(r.id));
+        if (!fresh.length) return;
+        fresh.slice(0, 3).forEach((r) => {
+          try {
+            new Notification('Omniseller', { body: `“${r.title}” is now available on Omniseller.` });
+          } catch {
+            /* some browsers do not show this notification */
+          }
+        });
+        try {
+          localStorage.setItem('omni_req_notified', JSON.stringify([...shown, ...fresh.map((r) => r.id)]));
+        } catch {
+          /* ignore storage errors */
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [user]);
 
   useEffect(() => {
     if (!user) {
@@ -467,6 +509,9 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     case 'help':
       page = <HelpPage />;
       break;
+    case 'request-item':
+      page = <RequestItemPage />;
+      break;
     case 'login':
       page = <LoginPage />;
       break;
@@ -508,7 +553,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
             <div className="strip-track">
               {[0, 1].map((copy) => (
                 <span className="strip-group" key={copy} aria-hidden={copy === 1 ? true : undefined}>
-                  <span className="strip-greeting"><Truck size={15} /> Pickup at UNIPORT &amp; CHOBA · Delivery across Port Harcourt · Buyer protection</span>
+                  <span className="strip-greeting"><Truck size={15} /> Pickup at UNIPORT &amp; CHOBA · Delivery within Port Harcourt · Buyer protection</span>
                   <span className="strip-dot">•</span>
                   <span className="strip-greeting">Pay safely with Paystack</span>
                   <span className="strip-dot">•</span>
@@ -604,9 +649,9 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
                 <AppLink href="/vouchers" className="menu-link"><Ticket size={19} /> Vouchers</AppLink>
                 <AppLink href="/orders" className="menu-link"><Package size={19} /> Track my order</AppLink>
                 <AppLink href="/help" className="menu-link"><ShieldCheck size={19} /> Help &amp; support</AppLink>
-                <AppLink href="/vendor" className="menu-link"><Store size={19} /> Sell on Omniseller</AppLink>
+                <AppLink href="/request-item" className="menu-link"><Package size={19} /> Request an item</AppLink>
+                <AppLink href="/vendor" className="menu-link"><Store size={19} /> Vendor dashboard</AppLink>
                 {user?.role === 'admin' && <AppLink href="/admin" className="menu-link"><ShieldCheck size={19} /> Admin dashboard</AppLink>}
-                {user?.vendor_status === 'approved' && <AppLink href="/vendor" className="menu-link"><Store size={19} /> Vendor dashboard</AppLink>}
                 <div className="menu-foot">
                   {user ? (
                     <AppLink href="/account" className="btn btn-primary btn-block">Go to my account</AppLink>
@@ -629,8 +674,19 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
           <div className="container footer-grid">
             <div className="footer-brand">
               <div className="footer-logo"><img src="/omniseller-logo.png?v=2" alt="Omniseller" /></div>
-              <p>The biggest Marketplace in Port Harcourt City.</p>
+              <p>The biggest Marketplace in Portharcourt City.</p>
               <span className="footer-note">Prices are in Nigerian naira (₦).</span>
+              <div className="footer-socials">
+                <h4>Connect with us</h4>
+                <p>Join our socials for new arrivals and deals.</p>
+                <div className="footer-social-links">
+                  {socials.whatsapp && <a href={socials.whatsapp} target="_blank" rel="noopener noreferrer">WhatsApp Channel</a>}
+                  {socials.instagram && <a href={socials.instagram} target="_blank" rel="noopener noreferrer">Instagram</a>}
+                  {socials.tiktok && <a href={socials.tiktok} target="_blank" rel="noopener noreferrer">TikTok</a>}
+                  {socials.facebook && <a href={socials.facebook} target="_blank" rel="noopener noreferrer">Facebook</a>}
+                  {socials.x && <a href={socials.x} target="_blank" rel="noopener noreferrer">X</a>}
+                </div>
+              </div>
             </div>
             <div>
               <h4>Shop</h4>
@@ -654,16 +710,15 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
             <div>
               <h4>Pickup points</h4>
               <ul className="footer-plain">
-                <li><strong>UNIPORT PICKUP</strong><br />FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT</li>
-                <li><strong>CHOBA PICKUP</strong><br />Bahamas Estate, opposite Choba Campus</li>
+                <li><strong>UNIPORT PICKUP</strong><br />FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT<br /><em>Mon–Fri 10am–6pm · Sat 10am–4pm</em></li>
+                <li><strong>CHOBA PICKUP</strong><br />Bahamas Estate, Choba<br /><em>Fri 9am–4pm · Sat 10am–3pm</em></li>
               </ul>
-              <p className="footer-hours">Mon–Fri 10am–6pm · Sat 10am–4pm</p>
-              <AppLink href="/vendor" className="footer-vendor">Sell on Omniseller <ChevronRight size={14} /></AppLink>
+              <AppLink href="/vendor" className="footer-vendor">Vendor dashboard <ChevronRight size={14} /></AppLink>
             </div>
           </div>
           <div className="container footer-bottom">
             <span>© {new Date().getFullYear()} Omniseller. All rights reserved.</span>
-            <span>Pickup at UNIPORT and CHOBA. Delivery across Port Harcourt.</span>
+            <span>Pickup at UNIPORT and CHOBA. Delivery within Port Harcourt.</span>
           </div>
         </footer>
 

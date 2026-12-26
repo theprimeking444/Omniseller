@@ -2,7 +2,7 @@ import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
 const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://omniseller.up.railway.app').replace(/\/$/, '');
-const SITE_DESCRIPTION = 'A simpler online marketplace for Nigeria. Shop beauty, fashion, perfume, watches and more, then pick up at UNIPORT or CHOBA.';
+const SITE_DESCRIPTION = 'The biggest Marketplace in Portharcourt City. Shop beauty, fashion, perfume, watches and more.';
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

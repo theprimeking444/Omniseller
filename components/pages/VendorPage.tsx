@@ -10,7 +10,7 @@ import { Alert, AppLink, EmptyState, ProductImage, Spinner, StatusPill } from '.
 import { naira, statusTone } from '@/lib/format';
 import type { Order, Product } from '@/lib/types';
 
-type VendorOrder = Order & { vendor_subtotal: number };
+type VendorOrder = Order & { vendor_subtotal: number; vendor_fee: number; vendor_payout: number };
 
 type FormState = {
   title: string;
@@ -213,6 +213,8 @@ export default function VendorPage() {
   const rejected = products.filter((p) => p.status === 'rejected').length;
   const validOrders = orders.filter((o) => ['paid', 'test'].includes(o.payment_status) && !['Cancelled', 'Refunded'].includes(o.status));
   const revenue = validOrders.reduce((sum, o) => sum + o.vendor_subtotal, 0);
+  const fee = validOrders.reduce((sum, o) => sum + Number(o.vendor_fee || 0), 0);
+  const payout = validOrders.reduce((sum, o) => sum + Number(o.vendor_payout || 0), 0);
   const activeOrders = orders.filter((o) => ['Placed', 'Confirmed', 'Ready for pickup'].includes(o.status)).length;
 
   return (
@@ -250,6 +252,15 @@ export default function VendorPage() {
           {rejected > 0 && (
             <div style={{ marginTop: 16 }}><Alert tone="error">{rejected} {rejected === 1 ? 'listing was' : 'listings were'} rejected. Open My products to read the reason and edit the listing.</Alert></div>
           )}
+
+          <section className="panel" data-reveal style={{ marginTop: 16 }}>
+            <div className="panel-head"><div><h2>Your money</h2><p>Sales from your items, the Omniseller fee and your payout.</p></div></div>
+            <div className="summary-row"><span>Sales from your items</span><strong>{naira(revenue)}</strong></div>
+            <div className="summary-row"><span>Omniseller fee (8.5%)</span><strong>−{naira(fee)}</strong></div>
+            <div className="summary-total"><span>Your payout</span><strong>{naira(payout)}</strong></div>
+            <p className="summary-help">The 8.5% fee is charged from every sale from your items. It covers maintenance, bank charges and other running costs. Ads charges are separate.</p>
+            <p className="summary-help">We transfer money to your bank account only when Management has received the goods.</p>
+          </section>
 
           <div className="dash-two-col">
             <section className="panel" data-reveal>
@@ -440,7 +451,7 @@ export default function VendorPage() {
                     </div>
                     <div className="vendor-order-foot">
                       <span>Customer: {o.customer_name}</span>
-                      <span>Your items total: <strong>{naira(o.vendor_subtotal)}</strong></span>
+                      <span>Your items total: <strong>{naira(o.vendor_subtotal)}</strong> · Fee (8.5%): −{naira(o.vendor_fee || 0)} · Payout: <strong>{naira(o.vendor_payout || 0)}</strong></span>
                     </div>
                   </article>
                 ))}

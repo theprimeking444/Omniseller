@@ -2,15 +2,16 @@
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, Ban, Boxes, CircleAlert, CircleCheck, Clock, CreditCard, FileSpreadsheet, FileText, Image as ImageIcon, LayoutDashboard, LayoutGrid, MapPin, MessageSquareText, Package, Palette, Pencil, Plus, ReceiptText, RefreshCw, Search, Settings, ShieldCheck, Store, Ticket, Trash2, Users,
+  ArrowRight, Ban, Boxes, CircleAlert, CircleCheck, Clock, CreditCard, FileSpreadsheet, FileText, Image as ImageIcon, Inbox, LayoutDashboard, LayoutGrid, MapPin, MessageSquareText, Package, Palette, Pencil, Plus, ReceiptText, RefreshCw, Search, Settings, ShieldCheck, Store, Ticket, Trash2, Truck, Users,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
 import AuthForm from '../AuthForm';
 import { Alert, AppLink, AvatarImage, EmptyState, ProductImage, Spinner, StatusPill } from '../ui';
-import { BannerModal, CategoryModal, PickupModal, ProductModal, VoucherModal } from './AdminModals';
+import { BannerModal, CategoryModal, DeliveryModal, PickupModal, ProductModal, VoucherModal } from './AdminModals';
 import { NEXT_STATUSES, formatDate, formatDateTime, formatTime, naira, pickupHours } from '@/lib/format';
 import { THEMES } from '@/lib/themes';
-import type { Banner, Category, Order, PickupPoint, Product, Review, Voucher } from '@/lib/types';
+import type { Banner, Category, DeliveryLocation, Order, PickupPoint, Product, Review, Voucher } from '@/lib/types';
+import { VENDOR_COMMISSION_RATE } from '@/lib/fees';
 
 type Stats = {
   sales: number; onlineSales: number; testSales: number; paidOrders: number; avgOrderValue: number; discountsGiven: number; voucherOrders: number;
@@ -56,6 +57,7 @@ type AdminCustomer = { id: number; name: string; email: string; phone: string | 
 type AdminVendor = { id: number; name: string; email: string; phone: string | null; active: number; vendor_status: 'pending' | 'approved' | 'rejected' | null; created_at: string; product_count: number; pending_count: number; live_count: number; order_count: number; revenue: number; store_name?: string | null; vendor_full_name?: string | null; vendor_phone?: string | null; nin?: string | null; nin_status?: string | null; id_document?: string | null; vendor_selfie?: string | null; bank_name?: string | null; bank_account_name?: string | null; bank_account_no?: string | null; vendor_city?: string | null; vendor_address?: string | null; vendor_type?: string | null; vendor_cac?: string | null; vendor_fee_paid?: number | null; role?: string };
 type AdminReview = Review & { product_title: string; product_slug: string };
 type AdminEmailItem = { email: string; source: 'built-in' | 'environment' | 'added'; added_by?: string | null; created_at?: string };
+type AdminItemRequest = { id: number; user_id: number | null; name: string; email: string; phone: string | null; title: string; details: string; budget: number | null; notify_email: number; notify_browser: number; status: 'open' | 'available' | 'closed'; admin_note: string | null; notified_at: string | null; created_at: string };
 
 type ModalState =
   | { type: 'product'; item: Product | null }
@@ -63,6 +65,7 @@ type ModalState =
   | { type: 'banner'; item: Banner | null }
   | { type: 'voucher'; item: Voucher | null }
   | { type: 'pickup'; item: PickupPoint | null }
+  | { type: 'delivery'; item: DeliveryLocation | null }
   | null;
 
 const TABS: { id: string; label: string; icon: React.ComponentType<{ size?: number | string }> }[] = [
@@ -78,6 +81,8 @@ const TABS: { id: string; label: string; icon: React.ComponentType<{ size?: numb
   { id: 'admins', label: 'Admins', icon: ShieldCheck },
   { id: 'reviews', label: 'Reviews', icon: MessageSquareText },
   { id: 'pickup', label: 'Pickup points', icon: MapPin },
+  { id: 'delivery', label: 'Delivery', icon: Truck },
+  { id: 'requests', label: 'Item requests', icon: Inbox },
   { id: 'settings', label: 'Data & keys', icon: Settings },
 ];
 
@@ -147,7 +152,11 @@ function AdminOrderRow({ order, onUpdated }: { order: Order; onUpdated: () => vo
           ))}
         </div>
         <div className="admin-order-meta">
-          <span>Pickup: <strong>{order.pickup_name}</strong></span>
+          {order.fulfilment === 'delivery' ? (
+            <span>Delivery: <strong>{order.delivery_location}</strong> · {order.delivery_address} · fee {naira(order.delivery_fee || 0)}</span>
+          ) : (
+            <span>Pickup: <strong>{order.pickup_name}</strong></span>
+          )}
           <span>Customer: {order.customer_email}</span>
           <span>Total: <strong>{naira(order.total)}</strong>{order.discount > 0 ? ` (voucher ${order.voucher_code}, −${naira(order.discount)})` : ''}</span>
           <span>Order code: <strong>{order.order_code}</strong></span>
@@ -192,6 +201,10 @@ export default function AdminPage() {
   const [customers, setCustomers] = useState<AdminCustomer[]>([]);
   const [reviews, setReviews] = useState<AdminReview[]>([]);
   const [admins, setAdmins] = useState<AdminEmailItem[]>([]);
+  const [deliveries, setDeliveries] = useState<DeliveryLocation[]>([]);
+  const [itemRequests, setItemRequests] = useState<AdminItemRequest[]>([]);
+  const [socials, setSocials] = useState({ whatsapp: '', instagram: '', tiktok: '', facebook: '', x: '' });
+  const [socialsBusy, setSocialsBusy] = useState(false);
   const [newAdminEmail, setNewAdminEmail] = useState('');
   const [adminBusy, setAdminBusy] = useState(false);
   const [roleChecked, setRoleChecked] = useState(false);
@@ -218,14 +231,14 @@ export default function AdminPage() {
       const urls = [
         '/api/admin/stats', '/api/products?all=1&limit=200', '/api/categories?all=1', '/api/banners?all=1', '/api/vouchers?all=1',
         '/api/admin/orders', '/api/admin/vendors', '/api/admin/customers', '/api/admin/reviews', '/api/pickup-points?all=1',
-        '/api/admin/admins',
+        '/api/admin/admins', '/api/delivery-locations?all=1', '/api/item-requests?all=1', '/api/socials',
       ];
       const responses = await Promise.all(urls.map((u) => fetch(u, { cache: 'no-store' }).then(async (r) => ({ ok: r.ok, status: r.status, data: await r.json().catch(() => ({})) }))));
       if (responses.some((r) => !r.ok)) {
         const bad = responses.find((r) => !r.ok);
         throw new Error(bad?.data?.error || 'We could not load the admin data.');
       }
-      const [s, p, c, b, v, o, ve, cu, re, pk, ad] = responses.map((r) => r.data);
+      const [s, p, c, b, v, o, ve, cu, re, pk, ad, dl, ir, so] = responses.map((r) => r.data);
       setStats(s);
       setProducts(p.products || []);
       setCategories(c.categories || []);
@@ -237,6 +250,9 @@ export default function AdminPage() {
       setReviews(re.reviews || []);
       setPickups(pk.points || []);
       setAdmins(ad.admins || []);
+      setDeliveries(dl.locations || []);
+      setItemRequests(ir.requests || []);
+      setSocials({ whatsapp: '', instagram: '', tiktok: '', facebook: '', x: '', ...(so.links || {}) });
     } catch (error) {
       setLoadError(error instanceof Error ? error.message : 'We could not load the admin data.');
     } finally {
@@ -375,6 +391,69 @@ export default function AdminPage() {
   async function afterChange() {
     bump();
     await loadAll();
+  }
+
+  async function updateItemRequest(id: number, action: 'available' | 'closed' | 'open') {
+    let note = '';
+    if (action === 'available') {
+      const answer = window.prompt('Add a short note for the customer (optional).', '');
+      if (answer === null) return;
+      note = answer;
+    }
+    setBusyId(`req-${id}`);
+    try {
+      const res = await fetch(`/api/item-requests/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, note }) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not update this request.', 'error');
+        return;
+      }
+      toast(action === 'available' ? data.emailed ? 'Marked as available. The customer was emailed.' : 'Marked as available.' : 'Request updated.');
+      await afterChange();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function deleteItemRequest(id: number) {
+    if (!window.confirm('Delete this item request?')) return;
+    setBusyId(`req-${id}`);
+    try {
+      const res = await fetch(`/api/item-requests/${id}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not delete this request.', 'error');
+        return;
+      }
+      toast('Item request deleted.');
+      await afterChange();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setBusyId('');
+    }
+  }
+
+  async function saveSocials(e: React.FormEvent) {
+    e.preventDefault();
+    setSocialsBusy(true);
+    try {
+      const res = await fetch('/api/socials', { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(socials) });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        toast(data.error || 'We could not save the social links.', 'error');
+        return;
+      }
+      setSocials({ whatsapp: '', instagram: '', tiktok: '', facebook: '', x: '', ...(data.links || {}) });
+      toast('Social links saved.');
+      bump();
+    } catch {
+      toast('We could not reach the server.', 'error');
+    } finally {
+      setSocialsBusy(false);
+    }
   }
 
   async function switchTheme(id: string) {
@@ -920,7 +999,10 @@ export default function AdminPage() {
                           </td>
                           <td>{v.live_count} live · {v.pending_count} pending<small className="block-small">{v.product_count} total</small></td>
                           <td>{v.order_count}</td>
-                          <td>{naira(v.revenue)}</td>
+                          <td>
+                            {naira(v.revenue)}
+                            <small className="block-small">Fee 8.5%: {naira(Math.round(v.revenue * VENDOR_COMMISSION_RATE))} · Payout: {naira(v.revenue - Math.round(v.revenue * VENDOR_COMMISSION_RATE))}</small>
+                          </td>
                           <td>
                             <span className={`prod-pill ${v.active ? 'prod-live' : 'prod-rejected'}`}>{v.active ? 'Active' : 'Suspended'}</span>
                             <button type="button" className={`btn btn-xs ${v.active ? 'btn-ghost danger' : 'btn-outline'}`} disabled={busyId === `user-${v.id}`} onClick={() => toggleUser(v.id, Boolean(v.active), v.name, 'vendor')}>{v.active ? 'Suspend' : 'Reactivate'}</button>
@@ -1023,7 +1105,6 @@ export default function AdminPage() {
                         </div>
                       </div>
                       <p>{r.body}</p>
-                      {r.photos?.length > 0 && <div className="review-photos">{r.photos.map((src) => <a key={src} href={src} target="_blank" rel="noreferrer"><img src={src} alt="Review photo" /></a>)}</div>}
                       <div className="admin-review-foot">
                         <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `review-${r.id}`} onClick={() => { if (window.confirm('Delete this review? It will be removed from the product page and the customer can submit a new one.')) deleteRow(`/api/admin/reviews/${r.id}`, 'Review deleted.', `review-${r.id}`); }}><Trash2 size={14} /> Delete review</button>
                       </div>
@@ -1063,7 +1144,96 @@ export default function AdminPage() {
             </section>
           )}
 
+          {/* ── Delivery areas ──────────────────────────────────── */}
+          {tab === 'delivery' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head">
+                <div><h2>Delivery areas and charges</h2><p>Customers choose one of these areas for delivery in Port Harcourt only. The charge is added to the order total at checkout. Change an amount or add an area at any time.</p></div>
+                <button type="button" className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'delivery', item: null })}><Plus size={16} /> Add delivery area</button>
+              </div>
+              {deliveries.length === 0 ? (
+                <div className="table-empty">No delivery areas yet. Add an area to switch delivery on at checkout.</div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead><tr><th>Area</th><th>Charge</th><th>Sort</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      {deliveries.map((d) => (
+                        <tr key={d.id}>
+                          <td><strong>{d.name}</strong></td>
+                          <td><strong>{naira(d.amount)}</strong></td>
+                          <td>{d.sort}</td>
+                          <td><span className={`prod-pill ${d.active ? 'prod-live' : 'prod-rejected'}`}>{d.active ? 'Active' : 'Hidden'}</span></td>
+                          <td>
+                            <div className="table-actions">
+                              <button type="button" className="btn btn-outline btn-xs" onClick={() => setModal({ type: 'delivery', item: d })}><Pencil size={14} /> Edit</button>
+                              <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `delivery-${d.id}`} onClick={() => { if (window.confirm(`Remove delivery area “${d.name}”? Existing orders keep their delivery details.`)) deleteRow(`/api/delivery-locations/${d.id}`, 'Delivery area removed.', `delivery-${d.id}`); }}><Trash2 size={14} /> Delete</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
+          {/* ── Item requests ───────────────────────────────────── */}
+          {tab === 'requests' && (
+            <section className="panel" data-reveal>
+              <div className="panel-head">
+                <div><h2>Item requests</h2><p>Items customers asked for. When the item is in the store, mark it as available. The customer gets an email, and a browser notification if they turned it on.</p></div>
+              </div>
+              {itemRequests.length === 0 ? (
+                <div className="table-empty">No item requests yet. Customers send them from the “Request an item” page.</div>
+              ) : (
+                <div className="table-wrap">
+                  <table className="data-table">
+                    <thead><tr><th>Item</th><th>Customer</th><th>Notify</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody>
+                      {itemRequests.map((r) => (
+                        <tr key={r.id}>
+                          <td><strong>{r.title}</strong>{r.details ? <small className="block-small">{r.details}</small> : null}{r.budget ? <small className="block-small">Budget: {naira(r.budget)}</small> : null}<small className="block-small">Sent {formatDate(r.created_at)}</small></td>
+                          <td>{r.name}<small className="block-small">{r.email}</small><small className="block-small">{r.phone || 'No phone'}</small></td>
+                          <td>{r.notify_email ? 'Email' : 'No'}{r.notify_browser ? ' + browser' : ''}</td>
+                          <td>
+                            <span className={`prod-pill ${r.status === 'available' ? 'prod-live' : r.status === 'closed' ? 'prod-rejected' : 'prod-pending'}`}>{r.status === 'available' ? 'Available' : r.status === 'closed' ? 'Closed' : 'Open'}</span>
+                            {r.admin_note ? <small className="block-small">{r.admin_note}</small> : null}
+                            {r.notified_at ? <small className="block-small">Notified {formatDate(r.notified_at)}</small> : null}
+                          </td>
+                          <td>
+                            <div className="table-actions">
+                              {r.status !== 'available' && <button type="button" className="btn btn-dark btn-xs" disabled={busyId === `req-${r.id}`} onClick={() => updateItemRequest(r.id, 'available')}><CircleCheck size={14} /> Mark available</button>}
+                              {r.status === 'open' ? <button type="button" className="btn btn-outline btn-xs" disabled={busyId === `req-${r.id}`} onClick={() => updateItemRequest(r.id, 'closed')}>Close</button> : <button type="button" className="btn btn-outline btn-xs" disabled={busyId === `req-${r.id}`} onClick={() => updateItemRequest(r.id, 'open')}>Reopen</button>}
+                              <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `req-${r.id}`} onClick={() => deleteItemRequest(r.id)}><Trash2 size={14} /> Delete</button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+          )}
+
           {/* ── Connections and keys ─────────────────────────────── */}
+          {tab === 'settings' && (
+                <section className="panel" data-reveal>
+                  <div className="panel-head"><div><h2>Connect with us: social links</h2><p>These links show in the footer under “Connect with us”. Add your WhatsApp Channel link and your other social pages.</p></div></div>
+                  <form className="form-grid" onSubmit={saveSocials}>
+                    <label className="field field-wide"><span>WhatsApp Channel link</span><input value={socials.whatsapp} onChange={(e) => setSocials((s) => ({ ...s, whatsapp: e.target.value }))} placeholder="https://whatsapp.com/channel/..." /></label>
+                    <label className="field"><span>Instagram</span><input value={socials.instagram} onChange={(e) => setSocials((s) => ({ ...s, instagram: e.target.value }))} placeholder="https://instagram.com/..." /></label>
+                    <label className="field"><span>TikTok</span><input value={socials.tiktok} onChange={(e) => setSocials((s) => ({ ...s, tiktok: e.target.value }))} placeholder="https://tiktok.com/@..." /></label>
+                    <label className="field"><span>Facebook</span><input value={socials.facebook} onChange={(e) => setSocials((s) => ({ ...s, facebook: e.target.value }))} placeholder="https://facebook.com/..." /></label>
+                    <label className="field"><span>X (Twitter)</span><input value={socials.x} onChange={(e) => setSocials((s) => ({ ...s, x: e.target.value }))} placeholder="https://x.com/..." /></label>
+                    <div className="field-wide form-actions">
+                      <button type="submit" className="btn btn-primary" disabled={socialsBusy}>{socialsBusy ? <Spinner size={16} /> : null}{socialsBusy ? 'Saving…' : 'Save social links'}</button>
+                    </div>
+                  </form>
+                </section>
+          )}
           {tab === 'settings' && (
                 <section className="panel" data-reveal>
                   <div className="panel-head"><div><h2>Connections &amp; keys</h2><p>Secrets live in your server environment file and are never shown in this dashboard or sent to the browser.</p></div></div>
@@ -1094,6 +1264,7 @@ export default function AdminPage() {
       {modal?.type === 'banner' && <BannerModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
       {modal?.type === 'voucher' && <VoucherModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
       {modal?.type === 'pickup' && <PickupModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
+      {modal?.type === 'delivery' && <DeliveryModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
     </div>
   );
 }

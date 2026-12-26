@@ -2,7 +2,7 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, Check, CircleHelp, Clock, Copy, Heart, ImagePlus, Lock, Mail, MapPin, MessageSquareText, Package, ShieldCheck, Ticket, Trash2, UserRound, X,
+  ArrowRight, Bell, Check, CircleHelp, Clock, Copy, Heart, Lock, Mail, MapPin, MessageSquareText, Package, ShieldCheck, Ticket, Trash2, UserRound,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
 import AuthForm from '../AuthForm';
@@ -241,51 +241,11 @@ export function ReviewForm({ target, onDone }: { target: ReviewTarget; onDone: (
   const [rating, setRating] = useState(0);
   const [hover, setHover] = useState(0);
   const [body, setBody] = useState('');
-  const [photos, setPhotos] = useState<string[]>([]);
-  const [uploading, setUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
   const ratingWords = ['', 'Poor', 'Fair', 'Good', 'Very good', 'Excellent'];
   const shown = hover || rating;
-
-  async function addPhotos(e: React.ChangeEvent<HTMLInputElement>) {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    if (!files.length) return;
-    setError('');
-    setUploading(true);
-    try {
-      const room = 3 - photos.length;
-      const chosen = files.slice(0, room);
-      if (files.length > room) toast('You can add up to 3 photos.', 'error');
-      const uploaded: string[] = [];
-      for (const file of chosen) {
-        if (!['image/jpeg', 'image/png', 'image/webp', 'image/gif'].includes(file.type)) {
-          setError('Use a JPG, PNG, WebP or GIF image.');
-          continue;
-        }
-        if (file.size > 5 * 1024 * 1024) {
-          setError('Each photo must be 5MB or less.');
-          continue;
-        }
-        const fd = new FormData();
-        fd.append('file', file);
-        const res = await fetch('/api/upload', { method: 'POST', body: fd });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok) {
-          setError(data.error || 'We could not upload that photo.');
-          continue;
-        }
-        uploaded.push(data.url);
-      }
-      if (uploaded.length) setPhotos((p) => [...p, ...uploaded].slice(0, 3));
-    } catch {
-      setError('We could not upload those photos. Check your connection and try again.');
-    } finally {
-      setUploading(false);
-    }
-  }
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -303,7 +263,7 @@ export function ReviewForm({ target, onDone }: { target: ReviewTarget; onDone: (
       const res = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(target.orderItemId ? { order_item_id: target.orderItemId, rating, body: body.trim(), photos } : { product_id: target.productId, rating, body: body.trim(), photos }),
+        body: JSON.stringify(target.orderItemId ? { order_item_id: target.orderItemId, rating, body: body.trim() } : { product_id: target.productId, rating, body: body.trim() }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -354,25 +314,8 @@ export function ReviewForm({ target, onDone }: { target: ReviewTarget; onDone: (
         <small className="char-count">{body.length}/1500</small>
       </label>
 
-      <div className="review-photo-row">
-        {photos.map((src) => (
-          <span key={src} className="review-photo-preview">
-            <img src={src} alt="Review photo preview" />
-            <button type="button" onClick={() => setPhotos((p) => p.filter((x) => x !== src))} aria-label="Remove photo"><X size={13} /></button>
-          </span>
-        ))}
-        {photos.length < 3 && (
-          <label className={`photo-add${uploading ? ' busy' : ''}`}>
-            {uploading ? <Spinner size={18} /> : <ImagePlus size={20} />}
-            <span>{uploading ? 'Uploading…' : 'Add photo'}</span>
-            <input type="file" accept="image/jpeg,image/png,image/webp,image/gif" multiple onChange={addPhotos} disabled={uploading} />
-          </label>
-        )}
-        <small>Optional · up to 3 photos</small>
-      </div>
-
       {error && <Alert tone="error">{error}</Alert>}
-      <button type="submit" className="btn btn-primary" disabled={busy || uploading || !rating || body.trim().length < 10}>
+      <button type="submit" className="btn btn-primary" disabled={busy || !rating || body.trim().length < 10}>
         {busy ? <Spinner size={16} /> : <MessageSquareText size={16} />} {busy ? 'Posting review…' : 'Post review'}
       </button>
     </form>
@@ -445,7 +388,7 @@ export function PendingReviewsPage() {
         <EmptyState
           icon={<MessageSquareText size={30} />}
           title="Nothing to review right now"
-          text="Once you collect an order, its items appear here so you can rate them and add photos."
+          text="Once you collect an order, its items appear here so you can rate them and write a review."
           action={<AppLink href="/orders" className="btn btn-primary">Go to your orders <ArrowRight size={16} /></AppLink>}
         />
       ) : (
@@ -492,13 +435,15 @@ export function HelpPage() {
     { q: 'How do I place an order?', a: 'Browse or search for an item, choose any size or colour, and add it to your cart. Then tap Go to checkout, choose a pickup point and pay. Sign in is required during checkout. Popular items sell fast, so do not wait too long.' },
     { q: 'Why does an item say “Sold out”?', a: 'It means the item has no stock left for now. You can save it to your wishlist and check again later.' },
     { q: 'How do payments work?', a: config.paystackEnabled ? 'Payments are handled by Paystack. You can pay by card, bank transfer or USSD on their secure page. Your order is confirmed after Paystack tells us the payment went through.' : 'Paystack is not connected to this copy yet, so checkout currently uses a clearly marked test payment. No real money is charged. Once PAYSTACK_SECRET_KEY is added, live Paystack payments switch on automatically.' },
-    { q: 'When will my order be ready?', a: 'We update your order in three steps: Placed, Confirmed and Ready for pickup. Follow it under Orders. When it is ready, the status changes and your collection code appears on the order page.' },
+    { q: 'When will my order be ready?', a: 'We update your order in three steps: Placed, Confirmed and Ready for pickup. Follow it under Orders. When it is ready, the status changes and your collection code appears on the order page. Orders from the Official Store placed before 11:49 PM of the current day are available for pickup the next day. Orders from other vendor stores placed before 6:00 PM are available for pickup the next day.' },
     { q: 'How do I collect my order?', a: 'Go to the pickup point you chose during opening hours. Show your 6-digit order code to the pickup staff, collect your item, then enter the same code under Orders to confirm collection. Confirming collection unlocks reviews for the items you received.' },
-    { q: 'What are the pickup hours?', a: 'Both pickup points are open Monday to Friday, 10:00 AM to 6:00 PM, and Saturday, 10:00 AM to 4:00 PM. They are closed on Sunday. If hours change, the checkout page shows the latest times.' },
+    { q: 'What are the pickup hours?', a: 'CHOBA pickup at Bahamas Estate, Choba is open Friday 9:00 AM to 4:00 PM and Saturday 10:00 AM to 3:00 PM. UNIPORT pickup is open Monday to Friday 10:00 AM to 6:00 PM and Saturday 10:00 AM to 4:00 PM. Pickup points are closed on Sunday. If hours change, the checkout page shows the latest times.' },
+    { q: 'Do you deliver?', a: 'Yes. At checkout, choose Delivery in Port Harcourt and pick your area. The charge for each area shows before you pay. Delivery is within Port Harcourt only. Delivery charges apply to all deliveries. Admin can change the areas and charges at any time.' },
+    { q: 'I cannot find an item I want. What can I do?', a: 'Use the “Couldn’t find an item you want? Request for it here.” page. Tell us the item and turn on notifications. When the item is available, we notify you. If you decline browser notifications, we send an email to the address you gave.' },
     { q: 'Can I cancel or get a refund?', a: 'Contact support with your order reference as soon as possible. If an order has not been collected, admin can cancel it and release the stock. Refunds for paid orders are recorded on the order and processed back through Paystack.' },
-    { q: 'How do reviews work?', a: 'Sign in, open any product page and click “Write a review”. You can give a rating from 1 to 5, write a review and add up to 3 photos. You can also review items from a collected order on the Pending reviews page.' },
+    { q: 'How do reviews work?', a: 'Sign in, open any product page and click “Write a review”. You can give a rating from 1 to 5 and write a review. You can also review items from a collected order on the Pending reviews page.' },
     { q: 'Can I search by store?', a: 'Yes. Use the Store filter on the search page, or tap a store name on any product. You can copy the store link and share it. Buyers stay on Omniseller.' },
-    { q: 'How do I sell on Omniseller?', a: 'Open the “Sell on Omniseller” page and apply with your one Omniseller account. Phase 1 collects your full name, phone, NIN, ID photo, selfie and OPay or PalmPay details. Phase 2 collects your store name, city and address. An admin approves or rejects your application. After approval, add your goods with photos, price, the exact stock you have, and variants. New listings go live only after an admin approves them.' },
+    { q: 'How do I sell on Omniseller?', a: 'Open “Vendor dashboard” and choose “Create Vendor Account”. Phase 1 collects your full name, phone, NIN, ID photo, selfie and OPay or PalmPay details. Phase 2 collects your store name, city and address. An admin approves or rejects your application. After approval, add your goods with photos, price, the exact stock you have, and variants. New listings go live only after an admin approves them. Omniseller charges 8.5% of every sale from your items for maintenance, bank charges and other running costs. Ads charges are separate. We transfer money to your bank account only when Management has received the goods.' },
     { q: 'How do I use a voucher?', a: 'Open the Vouchers page, copy a code, and paste it into the voucher box on the checkout page. Tap Apply to see the discount before you pay. Only one voucher can be used per order.' },
   ], [config.paystackEnabled]);
 
@@ -617,14 +562,14 @@ export function LoginPage() {
         </div>
         <aside className="login-side" data-reveal>
           <span className="eyebrow light">Why sign in?</span>
-          <h2>One account. Shop, sell and track.</h2>
+          <h2>Shop, sell and track.</h2>
           <ul>
             <li><span><Package size={19} /></span><div><strong>Track every order</strong><p>See when it is confirmed, ready for pickup and collected.</p></div></li>
             <li><span><Heart size={19} /></span><div><strong>Keep a wishlist</strong><p>Save the things you love before they sell out.</p></div></li>
-            <li><span><MessageSquareText size={19} /></span><div><strong>Review what you collect</strong><p>Help the next shopper with honest ratings, words and photos.</p></div></li>
+            <li><span><MessageSquareText size={19} /></span><div><strong>Review what you collect</strong><p>Help the next shopper with honest ratings and words.</p></div></li>
             <li><span><Ticket size={19} /></span><div><strong>Use vouchers</strong><p>See available codes and apply them at checkout.</p></div></li>
           </ul>
-          <p className="login-note">Sign in is required during checkout. You can browse and fill your cart first. Your one account also holds your vendor room if you sell.</p>
+          <p className="login-note">Sign in is required during checkout. You can browse and fill your cart first.</p>
         </aside>
       </div>
     </div>

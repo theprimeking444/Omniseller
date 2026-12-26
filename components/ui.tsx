@@ -175,7 +175,11 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
           <AppLink href={`/search?store=${encodeURIComponent(product.store_name)}`} className="pc-store">
             Sold by <strong>{product.store_name}</strong>
           </AppLink>
-        ) : null}
+        ) : (
+          <AppLink href="/search?store=official" className="pc-store">
+            Sold by <strong>Omniseller Official Store</strong>
+          </AppLink>
+        )}
         <div className="pc-foot">
           <Price price={product.price} compareAt={product.compare_at_price} />
         </div>

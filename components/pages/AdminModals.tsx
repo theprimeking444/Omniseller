@@ -6,7 +6,7 @@ import { useStore } from '../StoreContext';
 import { Alert, Modal, Spinner } from '../ui';
 import { TONES } from '@/lib/banners';
 import { THEMES } from '@/lib/themes';
-import type { Banner, Category, PickupPoint, Product, Voucher } from '@/lib/types';
+import type { Banner, Category, DeliveryLocation, PickupPoint, Product, Voucher } from '@/lib/types';
 
 const CATEGORY_ICONS = ['Gem', 'SprayCan', 'Flower2', 'Scissors', 'Ribbon', 'Shirt', 'Footprints', 'Handbag', 'Watch', 'Glasses', 'ShoppingBag', 'Gift', 'Heart'];
 
@@ -480,6 +480,57 @@ export function PickupModal({ item, onClose, onSaved }: { item: PickupPoint | nu
         <label className="check-row field-wide"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /><span>Customers can choose this pickup point</span></label>
         <div className="field-wide form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}><Save size={16} /> {busy ? 'Saving…' : 'Save pickup point'}</button>
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+// ── Delivery area editor ────────────────────────────────────────────────────
+export function DeliveryModal({ item, onClose, onSaved }: { item: DeliveryLocation | null; onClose: () => void; onSaved: () => void }) {
+  const { toast } = useStore();
+  const [name, setName] = useState(item?.name || '');
+  const [amount, setAmount] = useState(item ? String(item.amount) : '500');
+  const [sort, setSort] = useState(String(item?.sort ?? 5));
+  const [active, setActive] = useState(item ? Boolean(item.active) : true);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function save(e: React.FormEvent) {
+    e.preventDefault();
+    setError('');
+    if (name.trim().length < 2) return setError('Enter the delivery area name.');
+    if (amount === '' || Number(amount) < 0) return setError('Enter the delivery charge in naira, for example 500.');
+    setBusy(true);
+    try {
+      const res = await fetch(item ? `/api/delivery-locations/${item.id}` : '/api/delivery-locations', {
+        method: item ? 'PATCH' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name: name.trim(), amount: Number(amount), active, sort: Number(sort) || 0 }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setError(data.error || 'We could not save the delivery area.');
+      toast(item ? 'Delivery area updated.' : 'Delivery area added.');
+      onSaved();
+      onClose();
+    } catch {
+      setError('We could not reach the server.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={item ? 'Edit delivery area' : 'Add delivery area'}>
+      {error && <Alert tone="error">{error}</Alert>}
+      <form className="form-grid" onSubmit={save}>
+        <label className="field field-wide"><span>Area or location name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. GRA / Trans-Amadi" maxLength={80} required /><small>Shown to customers at checkout. Delivery is within Port Harcourt only.</small></label>
+        <label className="field"><span>Delivery charge (₦)</span><input type="number" min={0} step={50} value={amount} onChange={(e) => setAmount(e.target.value)} required /></label>
+        <label className="field"><span>Sort order</span><input type="number" value={sort} onChange={(e) => setSort(e.target.value)} /></label>
+        <label className="check-row field-wide"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /><span>Customers can choose this delivery area</span></label>
+        <div className="field-wide form-actions">
+          <button type="submit" className="btn btn-primary" disabled={busy}><Save size={16} /> {busy ? 'Saving…' : 'Save delivery area'}</button>
           <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
         </div>
       </form>

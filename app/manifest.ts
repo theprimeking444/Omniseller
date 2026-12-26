@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'Omniseller',
     short_name: 'Omniseller',
-    description: 'A simpler online marketplace for Nigeria. Shop beauty, fashion, perfume, watches and more, then pick up at UNIPORT or CHOBA.',
+    description: 'The biggest Marketplace in Portharcourt City. Shop beauty, fashion, perfume, watches and more.',
     start_url: '/',
     scope: '/',
     display: 'standalone',

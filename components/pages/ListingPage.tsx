@@ -43,7 +43,7 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
   const [flash, setFlash] = useState(query.get('flash') === '1');
   const [fresh, setFresh] = useState(query.get('new') === '1');
   const [store, setStore] = useState(query.get('store') || '');
-  const [stores, setStores] = useState<{ store_name: string; product_count: number }[]>([]);
+  const [stores, setStores] = useState<{ store_name: string; label?: string; product_count: number }[]>([]);
 
   useEffect(() => {
     setStore(query.get('store') || '');
@@ -146,10 +146,11 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
   if (query.get('in_stock')) chips.push({ label: 'In stock', url: urlWith({ in_stock: null }) });
   if (query.get('flash')) chips.push({ label: 'Flash sale', url: urlWith({ flash: null }) });
   if (query.get('new')) chips.push({ label: 'New in', url: urlWith({ new: null }) });
-  if (storeParam) chips.push({ label: `Store: ${storeParam}`, url: urlWith({ store: null }) });
+  const storeLabel = storeParam === 'official' ? 'Omniseller Official Store' : storeParam;
+  if (storeParam) chips.push({ label: `Store: ${storeLabel}`, url: urlWith({ store: null }) });
 
   let title = 'All products';
-  if (storeParam) title = `Store: ${storeParam}`;
+  if (storeParam) title = `Store: ${storeLabel}`;
   else if (category) title = category.name;
   else if (query.get('flash')) title = 'Flash Sales';
   else if (query.get('new')) title = 'New Arrivals';
@@ -190,7 +191,7 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
           <select value={store} onChange={(e) => setStore(e.target.value)} aria-label="Choose a store">
             <option value="">All stores</option>
             {stores.map((s) => (
-              <option key={s.store_name} value={s.store_name}>{s.store_name} ({s.product_count})</option>
+              <option key={s.store_name} value={s.store_name}>{s.label || s.store_name} ({s.product_count})</option>
             ))}
           </select>
         </div>
@@ -243,7 +244,7 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
             >
               <option value="">All stores</option>
               {stores.map((s) => (
-                <option key={s.store_name} value={s.store_name}>{s.store_name}</option>
+                <option key={s.store_name} value={s.store_name}>{s.label || s.store_name}</option>
               ))}
             </select>
           </div>

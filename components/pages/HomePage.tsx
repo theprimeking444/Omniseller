@@ -87,7 +87,7 @@ export default function HomePage() {
         id: 0,
         eyebrow: themeInfo.name,
         title: themeInfo.greeting,
-        subtitle: 'The biggest Marketplace in Port Harcourt City. Popular goods sell out fast.',
+        subtitle: 'The biggest Marketplace in Portharcourt City. Popular goods sell out fast.',
         cta_label: 'Shop now',
         cta_link: '/search',
         theme,
@@ -296,8 +296,18 @@ export default function HomePage() {
         </section>
       )}
 
+      <section className="container home-section">
+        <div className="vendor-band request-band" data-reveal>
+          <div className="vendor-band-copy">
+            <h2>Couldn&apos;t find an item you want? Request for it here.</h2>
+            <p>Tell us what you are looking for. We will notify you when it is available in the store.</p>
+            <AppLink href="/request-item" className="btn btn-light">Request an item <ArrowRight size={16} /></AppLink>
+          </div>
+        </div>
+      </section>
+
       <section className="container home-section trust-strip">
-        <div className="trust-item"><span><MapPin size={18} /></span><div><strong>Pickup in Port Harcourt</strong><small>UNIPORT and CHOBA points, delivery beyond Choba</small></div></div>
+        <div className="trust-item"><span><MapPin size={18} /></span><div><strong>Pickup in Port Harcourt</strong><small>UNIPORT and CHOBA points, delivery across Port Harcourt</small></div></div>
         <div className="trust-item"><span><CreditCard size={18} /></span><div><strong>Pay online safely</strong><small>Powered by Paystack</small></div></div>
         <div className="trust-item"><span><ShieldCheck size={18} /></span><div><strong>Verified reviews</strong><small>Only after collected pickups</small></div></div>
         <div className="trust-item"><span><Store size={18} /></span><div><strong>Local sellers welcome</strong><small>Every listing is approved</small></div></div>

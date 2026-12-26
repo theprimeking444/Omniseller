@@ -89,8 +89,8 @@ function UploadBox({ label, hint, value, onChange }: { label: string; hint: stri
 }
 
 // Vendor gate for /vendor:
-// - visitors see how to apply and create or sign in to one account
-// - signed-in users with no vendor room see the two-phase application
+// - visitors choose "Create Vendor Account" or "View my Dashboard" (sign in)
+// - signed-in users with no vendor store see the two-phase application
 // - pending / rejected users see their state (rejected users can apply again)
 export default function VendorApply({ onApproved }: { onApproved?: () => void } = {}) {
   const { user, authReady, refreshUser, toast, bump } = useStore();
@@ -100,6 +100,8 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
   const [started, setStarted] = useState(false);
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+  const [ninBusy, setNinBusy] = useState(false);
+  const [ninNote, setNinNote] = useState<{ tone: 'ok' | 'error' | 'info'; text: string } | null>(null);
 
   useEffect(() => {
     if (!user) return;
@@ -111,8 +113,8 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
         const a = data.application as Record<string, unknown>;
         setForm((f) => ({
           ...f,
-          full_name: String(a.vendor_full_name || '') || f.full_name,
-          phone: String(a.vendor_phone || a.phone || '') || f.phone,
+          full_name: String(a.vendor_full_name || '') || f.full_name || user.name || '',
+          phone: String(a.vendor_phone || a.phone || '') || f.phone || user.phone || '',
           nin: String(a.nin || ''),
           id_document: String(a.id_document || ''),
           bank_name: String(a.bank_name || ''),
@@ -136,26 +138,30 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
     return <div className="container page-pad"><div className="sk sk-line" style={{ width: '100%', height: 260 }} /></div>;
   }
 
-  // ── Visitor: how to apply + one account for buying and selling ───────────
+  // ── Visitor: pick "Create Vendor Account" or "View my Dashboard" ──────────
   if (!user) {
     return (
       <div className="container page-pad">
         <div className="vendor-landing">
           <div className="vendor-pitch" data-reveal>
-            <span className="eyebrow">Sell on Omniseller</span>
-            <h1>Your goods. Your store name. One account.</h1>
+            <span className="eyebrow">Vendor dashboard</span>
+            <h1>Your goods. Your store name.</h1>
             <p className="lead">Apply to become a vendor in two short steps. An admin checks your details and approves or rejects your application. After approval, you add goods with photos, prices and the exact stock you have.</p>
             <ul className="vendor-benefits">
               <li><span><IdCard size={19} /></span><div><strong>Step 1: who you are</strong><p>Full Name, Phone, NIN, and a clear selfie.</p></div></li>
               <li><span><Store size={19} /></span><div><strong>Step 2: your store</strong><p>Store Name, Your City, Store Address, and your OPay or PalmPay account.</p></div></li>
               <li><span><ShieldCheck size={19} /></span><div><strong>Admin approval</strong><p>An admin approves or rejects your application. Only approved vendors can list goods, and new listings are checked too.</p></div></li>
             </ul>
-            <div className="vendor-pitch-note"><Store size={17} /> Shop as a buyer and sell as a vendor. No need for a second login.</div>
+            <div className="vendor-pitch-note"><Store size={17} /> Omniseller charges 8.5% of every sale from your items. Ads charges are separate.</div>
           </div>
           <div className="vendor-auth-card" data-reveal>
             <div className="auth-head">
-              <h2>{authMode === 'login' ? 'Sign in to apply' : 'Create one account to apply'}</h2>
-              <p>{authMode === 'login' ? 'Use your Omniseller account. If you have no vendor room yet, the application opens right after sign-in.' : 'This same account buys and sells. The vendor application opens right after you sign up.'}</p>
+              <h2>{authMode === 'login' ? 'View my Dashboard' : 'Create Vendor Account'}</h2>
+              <p>{authMode === 'login' ? 'Sign in with your Omniseller account. Approved vendors go straight to their dashboard.' : 'Create your account, then fill in your vendor application.'}</p>
+            </div>
+            <div className="inline-actions" style={{ marginBottom: 14 }}>
+              <button type="button" className={`btn ${authMode === 'signup' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setAuthMode('signup')}>Create Vendor Account</button>
+              <button type="button" className={`btn ${authMode === 'login' ? 'btn-primary' : 'btn-outline'}`} onClick={() => setAuthMode('login')}>View my Dashboard</button>
             </div>
             <AuthForm
               mode={authMode}
@@ -227,6 +233,33 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
     window.scrollTo({ top: 0, behavior: 'auto' });
   }
 
+  async function checkNin() {
+    setError('');
+    setNinNote(null);
+    const nin = form.nin.replace(/\s+/g, '');
+    if (!/^\d{11}$/.test(nin)) return setError('NIN must be 11 digits.');
+    if (form.full_name.trim().length < 3) return setError('Enter your full name as it appears on your NIN first.');
+    setNinBusy(true);
+    try {
+      const res = await fetch('/api/vendor/verify-nin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ nin, full_name: form.full_name.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setNinNote({ tone: 'error', text: data.error || 'We could not check your NIN.' });
+        return;
+      }
+      setNinNote({ tone: data.status === 'verified' ? 'ok' : data.status === 'failed' ? 'error' : 'info', text: String(data.message || '') });
+      if (data.status === 'verified') await refreshUser();
+    } catch {
+      setNinNote({ tone: 'error', text: 'We could not reach the server. Check your connection and try again.' });
+    } finally {
+      setNinBusy(false);
+    }
+  }
+
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     setError('');
@@ -257,7 +290,7 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
       <div className="page-head">
         <span className="eyebrow">Vendor application</span>
         <h1>Open your store on Omniseller</h1>
-        <p>Signed in as {user.email}. One account, two rooms: keep buying as a customer, and sell from your vendor dashboard once an admin approves you.</p>
+        <p>Signed in as {user.email}. Fill in your personal details and store details. Your vendor dashboard opens once an admin approves your application.</p>
       </div>
 
       {rejected && (
@@ -278,6 +311,7 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
               <li><span><Store size={19} /></span><div><strong>Bank details</strong><p>Your OPay or PalmPay account name and number, so we can cross-check the name against your NIN.</p></div></li>
             </ul>
             <p className="summary-help">Registration fee: <strong>₦{FEE.toLocaleString('en-NG')}</strong>, paid once. It covers the identity check (an NIN check costs about ₦400) and is collected before your store goes live.</p>
+            <p className="summary-help">Omniseller charges <strong>8.5%</strong> of every sale from your items. This fee covers maintenance, bank charges and other running costs. Ads charges are separate.</p>
             <button type="button" className="btn btn-primary" onClick={() => setStarted(true)}>Start my application <ArrowRight size={16} /></button>
           </section>
         </div>
@@ -306,11 +340,18 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
                   <span>Phone number</span>
                   <input type="tel" value={form.phone} onChange={(e) => patch('phone', e.target.value)} autoComplete="tel" placeholder="0803 123 4567" required />
                 </label>
-                <label className="field field-wide">
+                <div className="field field-wide">
                   <span>NIN (11 digits)</span>
-                  <input inputMode="numeric" value={form.nin} onChange={(e) => patch('nin', e.target.value.replace(/[^\d\s]/g, '').slice(0, 13))} placeholder="12345678901" required />
+                  <div className="inline-actions">
+                    <input inputMode="numeric" value={form.nin} onChange={(e) => patch('nin', e.target.value.replace(/[^\d\s]/g, '').slice(0, 13))} placeholder="12345678901" required style={{ flex: 1, minWidth: 180 }} />
+                    <button type="button" className="btn btn-outline btn-sm" onClick={checkNin} disabled={ninBusy}>
+                      {ninBusy ? <Spinner size={14} /> : <ShieldCheck size={15} />} {ninBusy ? 'Checking…' : 'Verify my NIN'}
+                    </button>
+                  </div>
                   <small>We need your NIN because we work with vendors we have not met in person. It confirms you are a real person and protects buyers from fraud. Your date of birth is inside your NIN, so we do not ask for it again.</small>
-                </label>
+                  {user.nin_status === 'verified' && !ninNote && <Alert tone="ok">Your NIN is verified.</Alert>}
+                  {ninNote && <Alert tone={ninNote.tone === 'ok' ? 'ok' : ninNote.tone === 'error' ? 'error' : 'info'}>{ninNote.text}</Alert>}
+                </div>
                 <div className="field field-wide">
                   <span>Email</span>
                   <input value={user.email} disabled />
@@ -374,7 +415,7 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
                 </label>
               </div>
               <div className="vendor-pitch-note"><ShieldCheck size={17} /> List only goods you really have, with the exact quantity in stock. Wrong stock causes overselling and cancelled orders.</div>
-              <p className="summary-help">Registration fee: <strong>₦{FEE.toLocaleString('en-NG')}</strong> once. An admin checks your NIN, ID photo, selfie and bank details, then approves or rejects your application.</p>
+              <p className="summary-help">Registration fee: <strong>₦{FEE.toLocaleString('en-NG')}</strong> once. An admin checks your NIN, ID photo, selfie and bank details, then approves or rejects your application. Omniseller charges <strong>8.5%</strong> of each sale from your items for maintenance, bank charges and other running costs. Ads charges are separate.</p>
               <div className="form-actions">
                 <button type="button" className="btn btn-outline" onClick={() => { setPhase(1); window.scrollTo({ top: 0, behavior: 'auto' }); }}>Back</button>
                 <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? <Spinner size={16} /> : null}{busy ? 'Sending…' : 'Send application'}</button>

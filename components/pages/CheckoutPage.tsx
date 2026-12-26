@@ -2,18 +2,22 @@
 
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowRight, BadgeCheck, CreditCard, Lock, MapPin, ShieldCheck, ShoppingBag, Ticket, X,
+  ArrowRight, BadgeCheck, CreditCard, Lock, MapPin, ShieldCheck, ShoppingBag, Ticket, Truck, X,
 } from 'lucide-react';
 import { useStore } from '../StoreContext';
 import AuthForm from '../AuthForm';
 import { Alert, AppLink, EmptyState, ProductImage, Spinner } from '../ui';
 import { formatTime, naira, pickupHours } from '@/lib/format';
-import type { PickupPoint, Product } from '@/lib/types';
+import type { DeliveryLocation, PickupPoint, Product } from '@/lib/types';
 
 export default function CheckoutPage() {
   const { user, authReady, refreshUser, cart, cartLoaded, clearCart, navigate, config, theme, toast, bump } = useStore();
   const [points, setPoints] = useState<PickupPoint[]>([]);
   const [pointsLoading, setPointsLoading] = useState(true);
+  const [deliveries, setDeliveries] = useState<DeliveryLocation[]>([]);
+  const [method, setMethod] = useState<'pickup' | 'delivery'>('pickup');
+  const [deliveryId, setDeliveryId] = useState<number | null>(null);
+  const [deliveryAddress, setDeliveryAddress] = useState('');
   const [live, setLive] = useState<Record<number, Product>>({});
   const [liveChecked, setLiveChecked] = useState(false);
   const [pickupId, setPickupId] = useState<number | null>(null);
@@ -55,6 +59,22 @@ export default function CheckoutPage() {
     };
   }, []);
 
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/delivery-locations', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((data) => {
+        if (cancelled) return;
+        const list = (data.locations || []) as DeliveryLocation[];
+        setDeliveries(list);
+        setDeliveryId((id) => id ?? (list[0]?.id || null));
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   const ids = useMemo(() => Array.from(new Set(cart.map((i) => i.productId))), [cart]);
 
   useEffect(() => {
@@ -90,14 +110,14 @@ export default function CheckoutPage() {
   });
   const subtotal = lines.reduce((sum, l) => sum + l.price * l.item.qty, 0);
   const discount = voucher ? Math.min(voucher.discount, subtotal) : 0;
-  const total = Math.max(0, subtotal - discount);
   const blocked = lines.some((l) => l.unavailable);
-  const waSummary = lines
-    .map(({ item, title }) => `${title}${item.size ? ` (size ${item.size}` + (item.color ? `, ${item.color})` : ')') : item.color ? ` (${item.color})` : ''} x${item.qty}`)
-    .join(', ');
-  const waLink = `https://wa.me/2348100000000?text=${encodeURIComponent(
-    `Hello Omniseller, I want delivery. My location is not on the pickup list.\nItems: ${waSummary}\nOrder total: ${naira(total)}\nName: ${name || '-'}\nPhone: ${phone || '-'}\nDelivery area and address: `,
-  )}`;
+  const chosenDelivery = deliveries.find((d) => d.id === deliveryId) || null;
+  const deliveryFee = method === 'delivery' && chosenDelivery ? Number(chosenDelivery.amount) : 0;
+  const total = Math.max(0, subtotal - discount) + deliveryFee;
+  const hasVendorItems = lines.some((l) => {
+    const p = live[l.item.productId];
+    return Boolean(p && p.vendor_id != null);
+  });
 
   async function applyVoucher() {
     setVoucherError('');
@@ -136,9 +156,19 @@ export default function CheckoutPage() {
       setError('Some items in your cart are no longer available. Go back to your cart to fix them.');
       return;
     }
-    if (!pickupId) {
+    if (method === 'pickup' && !pickupId) {
       setError('Choose a pickup point.');
       return;
+    }
+    if (method === 'delivery') {
+      if (!deliveryId || !chosenDelivery) {
+        setError('Choose a delivery area in Port Harcourt.');
+        return;
+      }
+      if (deliveryAddress.trim().length < 10) {
+        setError('Enter your full delivery address in Port Harcourt.');
+        return;
+      }
     }
     if (name.trim().length < 2) {
       setError('Enter the name on the order.');
@@ -159,7 +189,10 @@ export default function CheckoutPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           items: cart.map((i) => ({ productId: i.productId, qty: i.qty, size: i.size, color: i.color })),
-          pickupPointId: pickupId,
+          fulfilment: method,
+          pickupPointId: method === 'pickup' ? pickupId : undefined,
+          deliveryLocationId: method === 'delivery' ? deliveryId : undefined,
+          deliveryAddress: method === 'delivery' ? deliveryAddress.trim() : undefined,
           voucherCode: voucher?.code || '',
           customer: { name: name.trim(), email: email.trim(), phone: phone.trim() },
         }),
@@ -263,7 +296,7 @@ export default function CheckoutPage() {
       <div className="page-head">
         <span className="eyebrow">Secure checkout</span>
         <h1>Checkout</h1>
-        <p>Choose pickup at UNIPORT or CHOBA for free, or ask for delivery around Port Harcourt on WhatsApp. Check your details and pay securely.</p>
+        <p>Choose pickup at UNIPORT or CHOBA, or delivery within Port Harcourt. Check your details and pay securely.</p>
       </div>
 
       <div className="checkout-steps">
@@ -309,40 +342,70 @@ export default function CheckoutPage() {
           <section className="checkout-card" data-reveal>
             <div className="checkout-card-head">
               <span className="step-num">2</span>
-              <div><h2>Pickup point</h2><p>We will tell you here and on your order page when your order is ready.</p></div>
+              <div><h2>Pickup or delivery</h2><p>Pick up at a point for free, or get it delivered within Port Harcourt. We will tell you here and on your order page when your order is ready.</p></div>
             </div>
-            {pointsLoading ? (
-              <div className="sk sk-line" style={{ width: '100%', height: 96 }} />
-            ) : points.length === 0 ? (
-              <Alert tone="error">No pickup points are open right now. Please check back shortly.</Alert>
+            <div className="inline-actions" style={{ marginBottom: 14 }}>
+              <button type="button" className={`btn ${method === 'pickup' ? 'btn-dark' : 'btn-outline'}`} onClick={() => setMethod('pickup')}><MapPin size={16} /> Pickup point</button>
+              <button type="button" className={`btn ${method === 'delivery' ? 'btn-dark' : 'btn-outline'}`} onClick={() => setMethod('delivery')}><Truck size={16} /> Delivery in Port Harcourt</button>
+            </div>
+            {method === 'pickup' ? (
+              <>
+                {pointsLoading ? (
+                  <div className="sk sk-line" style={{ width: '100%', height: 96 }} />
+                ) : points.length === 0 ? (
+                  <Alert tone="error">No pickup points are open right now. Please check back shortly.</Alert>
+                ) : (
+                  <div className="pickup-list">
+                    {points.map((p) => (
+                      <label key={p.id} className={`pickup-option${pickupId === p.id ? ' on' : ''}`}>
+                        <input type="radio" name="pickup" checked={pickupId === p.id} onChange={() => setPickupId(p.id)} />
+                        <span className="pickup-radio" aria-hidden="true" />
+                        <span className="pickup-body">
+                          <strong><MapPin size={16} /> {p.name}</strong>
+                          <span>{p.address}</span>
+                          <small>
+                            {p.weekday_open && p.weekday_close ? `${p.weekday_label} ${formatTime(p.weekday_open)} – ${formatTime(p.weekday_close)}` : ''}
+                            {p.saturday_open && p.saturday_close ? ` · ${p.saturday_label} ${formatTime(p.saturday_open)} – ${formatTime(p.saturday_close)}` : ''}
+                          </small>
+                        </span>
+                        <BadgeCheck size={19} className="pickup-check" />
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <div className="pickup-reminder">
+                  <strong>Before you go:</strong> Wait for the “Ready for pickup” status. Bring your order code, which appears on your order page when it is ready.
+                </div>
+              </>
             ) : (
-              <div className="pickup-list">
-                {points.map((p) => (
-                  <label key={p.id} className={`pickup-option${pickupId === p.id ? ' on' : ''}`}>
-                    <input type="radio" name="pickup" checked={pickupId === p.id} onChange={() => setPickupId(p.id)} />
-                    <span className="pickup-radio" aria-hidden="true" />
-                    <span className="pickup-body">
-                      <strong><MapPin size={16} /> {p.name}</strong>
-                      <span>{p.address}</span>
-                      <small>
-                        {p.weekday_open && p.weekday_close ? `${p.weekday_label} ${formatTime(p.weekday_open)} – ${formatTime(p.weekday_close)}` : ''}
-                        {p.saturday_open && p.saturday_close ? ` · ${p.saturday_label} ${formatTime(p.saturday_open)} – ${formatTime(p.saturday_close)}` : ''}
-                      </small>
-                    </span>
-                    <BadgeCheck size={19} className="pickup-check" />
-                  </label>
-                ))}
-              </div>
+              <>
+                {deliveries.length === 0 ? (
+                  <Alert tone="error">No delivery areas are open right now. Choose a pickup point or check back shortly.</Alert>
+                ) : (
+                  <div className="pickup-list">
+                    {deliveries.map((d) => (
+                      <label key={d.id} className={`pickup-option${deliveryId === d.id ? ' on' : ''}`}>
+                        <input type="radio" name="delivery" checked={deliveryId === d.id} onChange={() => setDeliveryId(d.id)} />
+                        <span className="pickup-radio" aria-hidden="true" />
+                        <span className="pickup-body">
+                          <strong><Truck size={16} /> {d.name}</strong>
+                          <span>Delivery charge: <strong>{naira(d.amount)}</strong></span>
+                        </span>
+                        <BadgeCheck size={19} className="pickup-check" />
+                      </label>
+                    ))}
+                  </div>
+                )}
+                <label className="field" style={{ marginTop: 12 }}>
+                  <span>Your delivery address</span>
+                  <textarea value={deliveryAddress} onChange={(e) => setDeliveryAddress(e.target.value)} rows={3} placeholder="House number, street, area, Port Harcourt" maxLength={300} required />
+                  <small>Delivery is within Port Harcourt only. Delivery charges apply to all deliveries.</small>
+                </label>
+              </>
             )}
             <div className="pickup-reminder">
-              <strong>Before you go:</strong> Wait for the “Ready for pickup” status. Bring your order code, which appears on your order page when it is ready.
-            </div>
-            <div className="delivery-fallback">
-              <div>
-                <strong>Location not listed / Outside state</strong>
-                <p>We deliver around Port Harcourt beyond Choba, including GRA, NTA and Ozuoba. A typical dispatch in Port Harcourt is about ₦500. Send your order summary and address on WhatsApp and our team will confirm the delivery fee, or tell you the pickup point closest to you.</p>
-              </div>
-              <a href={waLink} target="_blank" rel="noopener noreferrer" className="btn btn-dark"><WhatsAppGlyph /> Get a delivery quote on WhatsApp</a>
+              <strong>Pickup timing:</strong> Official Store orders placed before 11:49 PM of the current day are available for pickup the next day. Orders from other vendor stores placed before 6:00 PM are available for pickup the next day.
+              {hasVendorItems ? ' Your cart has items from a vendor store.' : ' Your cart has items from the Official Store.'}
             </div>
           </section>
 
@@ -387,7 +450,11 @@ export default function CheckoutPage() {
           </div>
           <div className="summary-row"><span>Subtotal</span><strong>{naira(subtotal)}</strong></div>
           {discount > 0 && <div className="summary-row discount"><span>Voucher ({voucher?.code})</span><strong>−{naira(discount)}</strong></div>}
-          <div className="summary-row"><span>Pickup fee</span><span className="free">Free</span></div>
+          {method === 'delivery' ? (
+            <div className="summary-row"><span>Delivery{chosenDelivery ? ` (${chosenDelivery.name})` : ''}</span><strong>{chosenDelivery ? naira(chosenDelivery.amount) : '—'}</strong></div>
+          ) : (
+            <div className="summary-row"><span>Pickup fee</span><span className="free">Free</span></div>
+          )}
           <div className="summary-total"><span>Total</span><strong>{naira(total)}</strong></div>
 
           {!config.paystackEnabled && (
@@ -397,7 +464,7 @@ export default function CheckoutPage() {
             </div>
           )}
 
-          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy || blocked || !liveChecked || points.length === 0}>
+          <button type="submit" className="btn btn-primary btn-lg btn-block" disabled={busy || blocked || !liveChecked || (method === 'pickup' ? points.length === 0 : deliveries.length === 0)}>
             {busy ? <Spinner /> : <Lock size={17} />}
             {busy ? 'Placing order…' : config.paystackEnabled ? `Pay ${naira(total)} with Paystack` : `Place order · ${naira(total)}`}
           </button>
@@ -407,14 +474,6 @@ export default function CheckoutPage() {
         </aside>
       </form>
     </div>
-  );
-}
-
-function WhatsAppGlyph() {
-  return (
-    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.2-5.3A8.5 8.5 0 1 1 21 11.5z" />
-    </svg>
   );
 }
 

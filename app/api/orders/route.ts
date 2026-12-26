@@ -11,7 +11,7 @@ import {
 import { hydrateOrder } from '@/lib/orders';
 import { voucherDiscount, voucherProblem } from '@/lib/vouchers';
 import { pickupHours } from '@/lib/format';
-import type { PickupPoint, Voucher } from '@/lib/types';
+import type { DeliveryLocation, PickupPoint, Voucher } from '@/lib/types';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -75,8 +75,22 @@ export async function POST(request: Request) {
     if (rawItems.length > 40) return jsonError('This order has too many separate lines. Please split it.');
 
     const db = getDb();
-    const pickup = db.prepare('SELECT * FROM pickup_points WHERE id = ? AND active = 1').get(pickupPointId) as PickupPoint | undefined;
-    if (!pickup) return jsonError('Choose an active pickup point.');
+    const fulfilment = body.fulfilment === 'delivery' ? 'delivery' : 'pickup';
+    let pickup: PickupPoint | undefined;
+    let deliveryLocation: DeliveryLocation | undefined;
+    let deliveryAddress = '';
+    let deliveryFee = 0;
+    if (fulfilment === 'delivery') {
+      const locationId = Number(body.deliveryLocationId);
+      deliveryLocation = db.prepare('SELECT * FROM delivery_locations WHERE id = ? AND active = 1').get(locationId) as DeliveryLocation | undefined;
+      if (!deliveryLocation) return jsonError('Choose an active delivery area in Port Harcourt.');
+      deliveryAddress = String(body.deliveryAddress || '').trim();
+      if (deliveryAddress.length < 10 || deliveryAddress.length > 300) return jsonError('Enter your full delivery address in Port Harcourt.');
+      deliveryFee = Number(deliveryLocation.amount) || 0;
+    } else {
+      pickup = db.prepare('SELECT * FROM pickup_points WHERE id = ? AND active = 1').get(pickupPointId) as PickupPoint | undefined;
+      if (!pickup) return jsonError('Choose an active pickup point.');
+    }
 
     const seen = new Set<string>();
     const lines: { product: Record<string, unknown>; qty: number; size: string | null; color: string | null }[] = [];
@@ -112,7 +126,7 @@ export async function POST(request: Request) {
       if (problem) return jsonError(problem);
       discount = voucherDiscount(voucher, subtotal);
     }
-    const total = Math.max(0, subtotal - discount);
+    const total = Math.max(0, subtotal - discount) + deliveryFee;
 
     // Reserve stock and create the order atomically.
     const orderId = db.transaction(() => {
@@ -125,8 +139,8 @@ export async function POST(request: Request) {
       const orderCode = newOrderCode(db);
       const info = db
         .prepare(
-          `INSERT INTO orders (order_ref, user_id, customer_name, customer_email, customer_phone, pickup_point_id, pickup_name, pickup_address, pickup_hours, subtotal, discount, total, voucher_code, status, order_code, payment_status)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Placed', ?, 'pending')`,
+          `INSERT INTO orders (order_ref, user_id, customer_name, customer_email, customer_phone, pickup_point_id, pickup_name, pickup_address, pickup_hours, subtotal, discount, total, voucher_code, status, order_code, fulfilment, delivery_location, delivery_address, delivery_fee, payment_status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Placed', ?, ?, ?, ?, ?, 'pending')`,
         )
         .run(
           orderRef,
@@ -134,15 +148,19 @@ export async function POST(request: Request) {
           customerName,
           customerEmail,
           customerPhone,
-          pickup.id,
-          pickup.name,
-          pickup.address,
-          pickupHours(pickup),
+          pickup ? pickup.id : null,
+          pickup ? pickup.name : `Delivery · ${deliveryLocation!.name}`,
+          pickup ? pickup.address : deliveryAddress,
+          pickup ? pickupHours(pickup) : 'Delivery within Port Harcourt',
           subtotal,
           discount,
           total,
           voucher ? voucher.code : null,
           orderCode,
+          fulfilment,
+          deliveryLocation ? deliveryLocation.name : null,
+          deliveryLocation ? deliveryAddress : null,
+          deliveryFee,
         );
       const id = Number(info.lastInsertRowid);
       const insertItem = db.prepare('INSERT INTO order_items (order_id, product_id, vendor_id, title, price, qty, size, color, image) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
@@ -161,7 +179,12 @@ export async function POST(request: Request) {
         );
       }
       if (voucher) db.prepare('UPDATE vouchers SET used = used + 1 WHERE id = ?').run(voucher.id);
-      db.prepare("INSERT INTO order_events (order_id, status, note) VALUES (?, 'Placed', ?)").run(id, 'Order placed. Waiting for payment confirmation.');
+      db.prepare("INSERT INTO order_events (order_id, status, note) VALUES (?, 'Placed', ?)").run(
+        id,
+        fulfilment === 'delivery'
+          ? `Order placed for delivery to ${deliveryLocation!.name}. Waiting for payment confirmation.`
+          : 'Order placed. Waiting for payment confirmation.',
+      );
       return id;
     })();
     createdOrderId = orderId;

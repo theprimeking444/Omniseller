@@ -83,6 +83,14 @@ export type PickupPoint = {
   sort: number;
 };
 
+export type DeliveryLocation = {
+  id: number;
+  name: string;
+  amount: number;
+  active: number;
+  sort: number;
+};
+
 export type Voucher = {
   id: number;
   code: string;
@@ -153,6 +161,10 @@ export type Order = {
   voucher_code: string | null;
   status: OrderStatus;
   order_code: string;
+  fulfilment?: 'pickup' | 'delivery';
+  delivery_location?: string | null;
+  delivery_address?: string | null;
+  delivery_fee?: number;
   payment_status: string;
   payment_ref: string | null;
   stock_restored?: number;

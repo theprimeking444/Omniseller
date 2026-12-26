@@ -133,7 +133,7 @@ export default function CartPage() {
           <h3>Order summary</h3>
           <div className="summary-row"><span>Subtotal</span><strong>{naira(subtotal)}</strong></div>
           <div className="summary-row"><span>Pickup</span><span className="free">Free</span></div>
-          <div className="summary-note">No delivery fee. Pick up at UNIPORT or CHOBA when your order is ready.</div>
+          <div className="summary-note">Pick up at UNIPORT or CHOBA for free. Delivery charges apply and show at checkout.</div>
           <div className="summary-total"><span>Total</span><strong>{naira(subtotal)}</strong></div>
           <button type="button" className="btn btn-primary btn-lg btn-block" onClick={checkout} disabled={blocked || !checked}>
             Go to checkout <ArrowRight size={18} />

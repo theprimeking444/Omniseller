@@ -317,7 +317,7 @@ export function OrderDetailPage({ id }: { id: string }) {
             <section className="collect-card ready" data-reveal>
               <div className="collect-head">
                 <div>
-                  <span className="eyebrow">Ready for pickup</span>
+                  <span className="eyebrow">{order.fulfilment === 'delivery' ? 'Ready for delivery' : 'Ready for pickup'}</span>
                   <h2>Your order code</h2>
                 </div>
                 <button
@@ -333,7 +333,11 @@ export function OrderDetailPage({ id }: { id: string }) {
               <div className="order-code" aria-label={`Order code ${order.order_code.split('').join(' ')}`}>
                 {order.order_code.split('').map((d, i) => <span key={i}>{d}</span>)}
               </div>
-              <p>Go to <strong>{order.pickup_name}</strong>, {order.pickup_address}. Show this code to the pickup staff, collect your item, then enter the code below to confirm.</p>
+              {order.fulfilment === 'delivery' ? (
+                <p>Your order is ready to go to <strong>{order.delivery_address}</strong> ({order.delivery_location}). Give this code to the delivery rider when your item arrives, then enter the code below to confirm.</p>
+              ) : (
+                <p>Go to <strong>{order.pickup_name}</strong>, {order.pickup_address}. Show this code to the pickup staff, collect your item, then enter the code below to confirm.</p>
+              )}
               <form className="confirm-form" onSubmit={confirmPickup}>
                 <input value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} inputMode="numeric" placeholder="Enter 6-digit code" aria-label="6-digit order code" />
                 <button type="submit" className="btn btn-primary" disabled={confirmBusy || code.length !== 6}>
@@ -427,17 +431,32 @@ export function OrderDetailPage({ id }: { id: string }) {
 
         <aside className="order-detail-side">
           <section className="summary-card" data-reveal>
-            <h3><MapPin size={17} /> Pickup point</h3>
-            <strong className="pickup-name">{order.pickup_name}</strong>
-            <p className="pickup-address">{order.pickup_address}</p>
-            <p className="pickup-hours"><Clock size={14} /> {order.pickup_hours}</p>
+            {order.fulfilment === 'delivery' ? (
+              <>
+                <h3><MapPin size={17} /> Delivery details</h3>
+                <strong className="pickup-name">{order.delivery_location || order.pickup_name}</strong>
+                <p className="pickup-address">{order.delivery_address || order.pickup_address}</p>
+                <p className="pickup-hours"><Clock size={14} /> Delivery within Port Harcourt</p>
+              </>
+            ) : (
+              <>
+                <h3><MapPin size={17} /> Pickup point</h3>
+                <strong className="pickup-name">{order.pickup_name}</strong>
+                <p className="pickup-address">{order.pickup_address}</p>
+                <p className="pickup-hours"><Clock size={14} /> {order.pickup_hours}</p>
+              </>
+            )}
           </section>
 
           <section className="summary-card" data-reveal>
             <h3><ShoppingBag size={17} /> Payment summary</h3>
             <div className="summary-row"><span>Subtotal</span><strong>{naira(order.subtotal)}</strong></div>
             {order.discount > 0 && <div className="summary-row discount"><span>Voucher {order.voucher_code ? `(${order.voucher_code})` : ''}</span><strong>−{naira(order.discount)}</strong></div>}
-            <div className="summary-row"><span>Pickup</span><span className="free">Free</span></div>
+            {order.fulfilment === 'delivery' ? (
+              <div className="summary-row"><span>Delivery{order.delivery_location ? ` (${order.delivery_location})` : ''}</span><strong>{naira(order.delivery_fee || 0)}</strong></div>
+            ) : (
+              <div className="summary-row"><span>Pickup</span><span className="free">Free</span></div>
+            )}
             <div className="summary-total"><span>Total</span><strong>{naira(order.total)}</strong></div>
             <div className="pay-status-line"><Ticket size={15} /> <span className={`pay-chip ${paymentTone(order.payment_status)}`}>{paymentLabel(order.payment_status)}</span></div>
             {order.payment_status === 'test' && <p className="summary-help">This order used a test payment because Paystack is not connected yet. No real money was charged.</p>}

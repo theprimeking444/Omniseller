@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getDb } from '@/lib/db';
 import { getCurrentUser, jsonError } from '@/lib/auth';
 import { hydrateOrder } from '@/lib/orders';
+import { vendorFee, vendorPayout } from '@/lib/fees';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,14 @@ export async function GET() {
     .filter(Boolean)
     .map((order) => {
       const items = (order!.items || []).filter((i) => i.vendor_id === user.id);
-      return { ...order!, items, vendor_subtotal: items.reduce((sum, i) => sum + i.price * i.qty, 0) };
+      const subtotal = items.reduce((sum, i) => sum + i.price * i.qty, 0);
+      return {
+        ...order!,
+        items,
+        vendor_subtotal: subtotal,
+        vendor_fee: vendorFee(subtotal),
+        vendor_payout: vendorPayout(subtotal),
+      };
     });
   return NextResponse.json({ orders });
 }
