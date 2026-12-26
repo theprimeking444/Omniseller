@@ -53,7 +53,7 @@ export async function GET(request: Request) {
 
     const store = (p.get('store') || '').trim();
     if (store) {
-      if (store.toLowerCase() === 'official' || store.toLowerCase() === 'omniseller official store') {
+      if (store.toLowerCase() === 'official' || store.toLowerCase() === 'official store' || store.toLowerCase() === 'omniseller official store') {
         where.push('p.vendor_id IS NULL');
       } else {
         where.push('u.store_name = ? COLLATE NOCASE');

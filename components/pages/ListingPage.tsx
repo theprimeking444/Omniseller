@@ -146,7 +146,7 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
   if (query.get('in_stock')) chips.push({ label: 'In stock', url: urlWith({ in_stock: null }) });
   if (query.get('flash')) chips.push({ label: 'Flash sale', url: urlWith({ flash: null }) });
   if (query.get('new')) chips.push({ label: 'New in', url: urlWith({ new: null }) });
-  const storeLabel = storeParam === 'official' ? 'Omniseller Official Store' : storeParam;
+  const storeLabel = storeParam === 'official' ? 'Official Store' : storeParam;
   if (storeParam) chips.push({ label: `Store: ${storeLabel}`, url: urlWith({ store: null }) });
 
   let title = 'All products';
@@ -278,7 +278,7 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
       {storeParam && (
         <div className="category-banner store-banner" data-reveal>
           <span className="cat-circle cat-circle-lg"><StoreIcon /></span>
-          <p>You are shopping the <strong>{storeParam}</strong> store on Omniseller. Copy this page link to share the store. Every order stays safe inside Omniseller.</p>
+          <p>You are shopping the <strong>{storeLabel}</strong> on Omniseller.</p>
         </div>
       )}
 

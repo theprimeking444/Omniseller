@@ -29,7 +29,7 @@ Open http://localhost:3000.
 | `NEXT_PUBLIC_APP_URL` | Public address of the app. Paystack sends payments back to this address. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account. It is created on first start only. Use 8+ characters. |
 | `ADMIN_EMAILS` | Optional comma-separated list of more admin emails. `omniseller.admin@gmail.com` and `osimvictorific@gmail.com` are always admin: an account with one of these emails becomes admin on sign-up, and an existing account with one of these emails is promoted on server start. |
-| `OMNISELLER_ADMIN_PASSWORD` | Sets the password for `omniseller.admin@gmail.com` (8+ characters). The account is created or updated on server start, and the password is reset to this value on every restart. |
+| `OMNISELLER_ADMIN_PASSWORD` | Optional. Overrides the password for `omniseller.admin@gmail.com`. The account and password are set on server start, and the password is reset on every restart. The default password is built in, so this account always works without any setup. |
 | `OSIM_ADMIN_PASSWORD` | Sets the password for `osimvictorific@gmail.com` (8+ characters). The account is created or updated on server start, and the password is reset to this value on every restart. |
 | `DATA_DIR` | Folder for the SQLite database and uploads. Default `./data`. |
 | `DATABASE_PATH` | Exact SQLite file path. Optional; overrides the file name inside `DATA_DIR`. |

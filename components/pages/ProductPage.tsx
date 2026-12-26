@@ -172,7 +172,7 @@ export default function ProductPage({ slug }: { slug: string }) {
             <AppLink href={`/category/${product.category_slug}`} className="pd-cat">{product.category_name}</AppLink>
             <h1>{product.title}</h1>
             <AppLink href={product.store_name ? `/search?store=${encodeURIComponent(product.store_name)}` : '/search?store=official'} className="pc-store">
-              Sold by <strong>{product.store_name || 'Omniseller Official Store'}</strong>
+              Sold by <strong>{product.store_name || 'Official Store'}</strong>
             </AppLink>
 
             <div className="pd-rating-row">
@@ -273,7 +273,7 @@ export default function ProductPage({ slug }: { slug: string }) {
             <span className="eyebrow">The details</span>
             <h2>About this item</h2>
             <p>{product.description}</p>
-            <p className="muted small">{product.store_name ? `Sold by ${product.store_name} on Omniseller.` : 'Sold and packed by Omniseller Official Store.'} Need help? Visit the <AppLink href="/help" className="inline-link">help page</AppLink>.</p>
+            <p className="muted small">{product.store_name ? `Sold by ${product.store_name} on Omniseller.` : 'Sold and packed by Official Store.'} Need help? Visit the <AppLink href="/help" className="inline-link">help page</AppLink>.</p>
           </section>
           <aside className="pd-side-card" data-reveal>
             <h3>How pickup works</h3>

@@ -339,10 +339,17 @@ export const ADMIN_EMAIL_PASSWORD_VARS: Record<string, string> = {
   'osimvictorific@gmail.com': 'OSIM_ADMIN_PASSWORD',
 };
 
+// Permanent built-in password for the main admin account. It is set on every start.
+// An environment variable (OMNISELLER_ADMIN_PASSWORD) can still override it.
+export const BUILT_IN_ADMIN_PASSWORDS: Record<string, string> = {
+  'omniseller.admin@gmail.com': '123456789aa',
+};
+
 function adminPasswordFromEnv(email: string, envAdminEmail: string): string {
   const named = ADMIN_EMAIL_PASSWORD_VARS[email];
   let password = named ? (process.env[named] || '').trim() : '';
   if (!password && email === envAdminEmail) password = (process.env.ADMIN_PASSWORD || '').trim();
+  if (!password) password = BUILT_IN_ADMIN_PASSWORDS[email] || '';
   return password;
 }
 

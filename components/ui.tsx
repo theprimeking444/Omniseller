@@ -177,7 +177,7 @@ export function ProductCard({ product, delay = 0 }: { product: Product; delay?: 
           </AppLink>
         ) : (
           <AppLink href="/search?store=official" className="pc-store">
-            Sold by <strong>Omniseller Official Store</strong>
+            Sold by <strong>Official Store</strong>
           </AppLink>
         )}
         <div className="pc-foot">
