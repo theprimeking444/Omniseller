@@ -28,8 +28,8 @@ function statusLabel(status: string): { text: string; tone: 'ok' | 'info' | 'err
 }
 
 export default function RequestItemPage() {
-  const { user, authReady, toast } = useStore();
-  const [title, setTitle] = useState('');
+  const { user, authReady, toast, query } = useStore();
+  const [title, setTitle] = useState(() => query.get('name') || '');
   const [details, setDetails] = useState('');
   const [budget, setBudget] = useState('');
   const [name, setName] = useState('');
@@ -41,6 +41,11 @@ export default function RequestItemPage() {
   const [done, setDone] = useState<{ title: string; email: string; browser: 'on' | 'email' } | null>(null);
   const [requests, setRequests] = useState<ItemRequest[]>([]);
   const [loadingList, setLoadingList] = useState(true);
+
+  useEffect(() => {
+    const fromSearch = query.get('name');
+    if (fromSearch) setTitle((v) => v || fromSearch);
+  }, [query]);
 
   useEffect(() => {
     if (!user) return;

@@ -7,7 +7,8 @@ import {
 import { StoreContext, type AuthMode, type StoreContextValue } from './StoreContext';
 import AuthForm from './AuthForm';
 import { RouteLoader, SplashScreen } from './BrandLoader';
-import { AppLink, AvatarImage, CategoryIcon, Logo, Modal, ThemeDecor } from './ui';
+import { AppLink, AvatarImage, CategoryIcon, Logo, Modal, ProductImage, ThemeDecor } from './ui';
+import { naira } from '@/lib/format';
 import HomePage from './pages/HomePage';
 import ListingPage from './pages/ListingPage';
 import ProductPage from './pages/ProductPage';
@@ -42,6 +43,11 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
   const [toasts, setToasts] = useState<Toast[]>([]);
   const [dataVersion, setDataVersion] = useState(0);
   const [searchQ, setSearchQ] = useState('');
+  const [suggestOpen, setSuggestOpen] = useState(false);
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestions, setSuggestions] = useState<Product[]>([]);
+  const [suggestFor, setSuggestFor] = useState('');
+  const searchFormRef = useRef<HTMLFormElement | null>(null);
   const [socials, setSocials] = useState<Record<string, string>>({});
   const [showSplash, setShowSplash] = useState(true);
   const [routeLoading, setRouteLoading] = useState(false);
@@ -99,7 +105,60 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
 
   useEffect(() => {
     setSearchQ(path === '/search' ? query.get('q') || '' : '');
+    setSuggestOpen(false);
   }, [path, query]);
+
+  // Live item suggestions while the buyer types. If nothing matches, offer to request the item.
+  useEffect(() => {
+    const term = searchQ.trim();
+    if (term.length < 2) {
+      setSuggestions([]);
+      setSuggestFor('');
+      setSuggestLoading(false);
+      return;
+    }
+    setSuggestOpen(true);
+    setSuggestLoading(true);
+    let cancelled = false;
+    const timer = window.setTimeout(() => {
+      fetch(`/api/products?q=${encodeURIComponent(term)}&limit=6`, { cache: 'no-store' })
+        .then((r) => r.json())
+        .then((data) => {
+          if (cancelled) return;
+          setSuggestions(Array.isArray(data.products) ? data.products.slice(0, 6) : []);
+          setSuggestFor(term);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setSuggestions([]);
+            setSuggestFor(term);
+          }
+        })
+        .finally(() => {
+          if (!cancelled) setSuggestLoading(false);
+        });
+    }, 200);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
+  }, [searchQ]);
+
+  useEffect(() => {
+    if (!suggestOpen) return;
+    const onDown = (e: MouseEvent) => {
+      if (searchFormRef.current && !searchFormRef.current.contains(e.target as Node)) setSuggestOpen(false);
+    };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setSuggestOpen(false);
+    };
+    document.addEventListener('mousedown', onDown);
+    document.addEventListener('keydown', onKey);
+    return () => {
+      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('keydown', onKey);
+    };
+  }, [suggestOpen]);
 
   // Every page opens from the top, so people always see where they are.
   useEffect(() => {
@@ -576,17 +635,63 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
             </button>
             <Logo />
             <form
+              ref={searchFormRef}
               className="header-search"
               role="search"
               onSubmit={(e) => {
                 e.preventDefault();
+                setSuggestOpen(false);
                 const q = searchQ.trim();
                 navigate(q ? `/search?q=${encodeURIComponent(q)}` : '/search');
               }}
             >
               <Search size={17} />
-              <input value={searchQ} onChange={(e) => setSearchQ(e.target.value)} placeholder="Search air fryers, earbuds, beauty, fashion…" aria-label="Search products" />
+              <input
+                value={searchQ}
+                onChange={(e) => setSearchQ(e.target.value)}
+                onFocus={() => { if (searchQ.trim().length >= 2) setSuggestOpen(true); }}
+                placeholder="Search air fryers, earbuds, beauty, fashion…"
+                aria-label="Search products"
+                autoComplete="off"
+              />
               <button type="submit" aria-label="Search"><Search size={15} /><span>Search</span></button>
+              {suggestOpen && searchQ.trim().length >= 2 && (
+                <div className="search-suggest" role="listbox" aria-label="Item suggestions">
+                  {suggestLoading && !suggestFor ? (
+                    <div className="ss-empty">Searching…</div>
+                  ) : suggestions.length > 0 ? (
+                    <>
+                      {suggestions.map((p) => (
+                        <AppLink key={p.id} href={`/product/${p.slug}`} className="ss-item">
+                          <span className="ss-thumb"><ProductImage src={p.images?.[0]} alt={p.title} icon={p.category_icon} /></span>
+                          <span className="ss-meta">
+                            <span className="ss-title">{p.title}</span>
+                            <span className="ss-sub">{p.category_name || 'Product'}</span>
+                          </span>
+                          <span className="ss-price">{naira(p.price)}</span>
+                        </AppLink>
+                      ))}
+                      <AppLink href={`/search?q=${encodeURIComponent(suggestFor || searchQ.trim())}`} className="ss-all">
+                        <Search size={15} /> See all results
+                      </AppLink>
+                    </>
+                  ) : suggestFor ? (
+                    <>
+                      <div className="ss-empty">No item matches “{suggestFor}” right now.</div>
+                      <AppLink href={`/request-item?name=${encodeURIComponent(suggestFor)}`} className="ss-req">
+                        <Package size={16} />
+                        <span className="ss-meta">
+                          <span className="ss-title">Request “{suggestFor}”</span>
+                          <span className="ss-sub">Tell us and we will look for it. We notify you when it is available.</span>
+                        </span>
+                        <ChevronRight size={16} />
+                      </AppLink>
+                    </>
+                  ) : (
+                    <div className="ss-empty">Searching…</div>
+                  )}
+                </div>
+              )}
             </form>
             <div className="header-actions">
               <AppLink href="/wishlist" className="header-pill hide-mobile" ariaLabel="Wishlist">

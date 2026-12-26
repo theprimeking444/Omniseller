@@ -326,12 +326,26 @@ export default function ListingPage({ categorySlug }: { categorySlug?: string })
           {loading ? (
             <ProductGridSkeleton count={9} />
           ) : products.length === 0 ? (
-            <EmptyState
-              icon={<Search size={28} />}
-              title="No products match those filters"
-              text="Try a wider price range, another word, or clear your filters to see everything."
-              action={<button type="button" className="btn btn-primary" onClick={resetFilters}>Clear filters</button>}
-            />
+            query.get('q') ? (
+              <EmptyState
+                icon={<Search size={28} />}
+                title={`No results for “${query.get('q')}”`}
+                text="We do not have that item right now. Tell us what you want and we will look for it. We tell you when it is available."
+                action={
+                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', justifyContent: 'center' }}>
+                    <AppLink href={`/request-item?name=${encodeURIComponent(query.get('q') || '')}`} className="btn btn-primary">Request this item</AppLink>
+                    <button type="button" className="btn btn-outline" onClick={resetFilters}>Clear search</button>
+                  </div>
+                }
+              />
+            ) : (
+              <EmptyState
+                icon={<Search size={28} />}
+                title="No products match those filters"
+                text="Try a wider price range, another word, or clear your filters to see everything."
+                action={<button type="button" className="btn btn-primary" onClick={resetFilters}>Clear filters</button>}
+              />
+            )
           ) : (
             <div className="product-grid product-grid-3">
               {products.map((p, i) => <ProductCard key={p.id} product={p} delay={(i % 3) * 50} />)}
