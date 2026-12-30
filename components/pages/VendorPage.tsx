@@ -376,7 +376,7 @@ export default function VendorPage() {
                 <input type="number" min={0} step={1} value={form.price} onChange={(e) => setForm({ ...form, price: e.target.value })} placeholder="e.g. 12500" required />
               </label>
               <label className="field">
-                <span>Previous price (₦) — optional</span>
+                <span>Previous price (₦, optional)</span>
                 <input type="number" min={0} step={1} value={form.compare} onChange={(e) => setForm({ ...form, compare: e.target.value })} placeholder="Only if it was really sold at this price" />
               </label>
               <label className="check-row field-wide">
@@ -384,12 +384,12 @@ export default function VendorPage() {
                 <span>I confirm this item was really sold at the previous price. If not, leave the previous price empty. We never show a crossed-out price that was not real.</span>
               </label>
               <label className="field">
-                <span>Sizes — optional</span>
+                <span>Sizes (optional)</span>
                 <input value={form.sizes} onChange={(e) => setForm({ ...form, sizes: e.target.value })} placeholder="e.g. S, M, L, XL" />
                 <small>Separate with commas. Leave empty if size does not apply.</small>
               </label>
               <label className="field">
-                <span>Colours / styles — optional</span>
+                <span>Colours / styles (optional)</span>
                 <input value={form.colors} onChange={(e) => setForm({ ...form, colors: e.target.value })} placeholder="e.g. Black, Brown, Gold" />
                 <small>Separate with commas. Customers will pick one of each.</small>
               </label>

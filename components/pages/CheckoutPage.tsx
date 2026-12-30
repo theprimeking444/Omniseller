@@ -451,7 +451,7 @@ export default function CheckoutPage() {
           <div className="summary-row"><span>Subtotal</span><strong>{naira(subtotal)}</strong></div>
           {discount > 0 && <div className="summary-row discount"><span>Voucher ({voucher?.code})</span><strong>−{naira(discount)}</strong></div>}
           {method === 'delivery' ? (
-            <div className="summary-row"><span>Delivery{chosenDelivery ? ` (${chosenDelivery.name})` : ''}</span><strong>{chosenDelivery ? naira(chosenDelivery.amount) : '—'}</strong></div>
+            <div className="summary-row"><span>Delivery{chosenDelivery ? ` (${chosenDelivery.name})` : ''}</span><strong>{chosenDelivery ? naira(chosenDelivery.amount) : 'Choose an area'}</strong></div>
           ) : (
             <div className="summary-row"><span>Pickup fee</span><span className="free">Free</span></div>
           )}

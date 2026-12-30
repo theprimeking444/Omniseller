@@ -140,7 +140,7 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
           <input type="number" min={0} step={1} value={price} onChange={(e) => setPrice(e.target.value)} required />
         </label>
         <label className="field">
-          <span>Previous price (₦) — optional</span>
+          <span>Previous price (₦, optional)</span>
           <input type="number" min={0} step={1} value={compare} onChange={(e) => setCompare(e.target.value)} placeholder="Only if really sold at this price" />
         </label>
         <label className="check-row field-wide">
@@ -148,11 +148,11 @@ export function ProductModal({ item, categories, onClose, onSaved }: { item: Pro
           <span>This item was really sold at the previous price. A crossed-out price shows only when this is ticked and a previous price is entered.</span>
         </label>
         <label className="field">
-          <span>Sizes — optional</span>
+          <span>Sizes (optional)</span>
           <input value={sizes} onChange={(e) => setSizes(e.target.value)} placeholder="e.g. S, M, L" />
         </label>
         <label className="field">
-          <span>Colours / styles — optional</span>
+          <span>Colours / styles (optional)</span>
           <input value={colors} onChange={(e) => setColors(e.target.value)} placeholder="e.g. Black, Gold" />
         </label>
 
@@ -404,9 +404,9 @@ export function VoucherModal({ item, onClose, onSaved }: { item: Voucher | null;
         </label>
         <label className="field"><span>{type === 'percent' ? 'Percentage off (%)' : 'Amount off (₦)'}</span><input type="number" min={1} value={value} onChange={(e) => setValue(e.target.value)} required /></label>
         <label className="field"><span>Minimum spend (₦)</span><input type="number" min={0} value={minSpend} onChange={(e) => setMinSpend(e.target.value)} /></label>
-        {type === 'percent' && <label className="field"><span>Maximum discount (₦) — optional</span><input type="number" min={0} value={maxDiscount} onChange={(e) => setMaxDiscount(e.target.value)} placeholder="e.g. 3000" /></label>}
-        <label className="field"><span>Expiry date — optional</span><input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
-        <label className="field"><span>Total uses allowed — optional</span><input type="number" min={1} value={usageLimit} onChange={(e) => setUsageLimit(e.target.value)} placeholder="Unlimited if empty" /></label>
+        {type === 'percent' && <label className="field"><span>Maximum discount (₦, optional)</span><input type="number" min={0} value={maxDiscount} onChange={(e) => setMaxDiscount(e.target.value)} placeholder="e.g. 3000" /></label>}
+        <label className="field"><span>Expiry date (optional)</span><input type="date" value={expires} onChange={(e) => setExpires(e.target.value)} /></label>
+        <label className="field"><span>Total uses allowed (optional)</span><input type="number" min={1} value={usageLimit} onChange={(e) => setUsageLimit(e.target.value)} placeholder="Unlimited if empty" /></label>
         <label className="check-row field-wide"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /><span>Voucher is active</span></label>
         <div className="field-wide form-actions">
           <button type="submit" className="btn btn-primary" disabled={busy}><Save size={16} /> {busy ? 'Saving…' : 'Save voucher'}</button>

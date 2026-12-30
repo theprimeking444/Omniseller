@@ -186,7 +186,7 @@ export default function RequestItemPage() {
               <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={1000} placeholder="Size, colour, brand, or where you saw it" required />
             </label>
             <label className="field">
-              <span>Budget (₦) — optional</span>
+              <span>Budget (₦, optional)</span>
               <input type="number" min={0} step={100} value={budget} onChange={(e) => setBudget(e.target.value)} placeholder="e.g. 15000" />
             </label>
             <label className="field">
@@ -198,7 +198,7 @@ export default function RequestItemPage() {
               <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" placeholder="you@example.com" required />
             </label>
             <label className="field">
-              <span>Phone number — optional</span>
+              <span>Phone number (optional)</span>
               <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} autoComplete="tel" placeholder="0803 123 4567" />
             </label>
             <label className="check-row field-wide">

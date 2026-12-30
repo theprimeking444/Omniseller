@@ -7,7 +7,7 @@ const SITE_DESCRIPTION = 'The biggest Marketplace in Portharcourt City. Shop bea
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   applicationName: 'Omniseller',
-  title: 'Omniseller — Good finds. Fair prices. One pickup.',
+  title: 'Omniseller: Good finds. Fair prices. One pickup.',
   description: SITE_DESCRIPTION,
   manifest: '/manifest.webmanifest',
   icons: {
@@ -30,13 +30,13 @@ export const metadata: Metadata = {
     type: 'website',
     url: SITE_URL,
     siteName: 'Omniseller',
-    title: 'Omniseller — Good finds. Fair prices. One pickup.',
+    title: 'Omniseller: Good finds. Fair prices. One pickup.',
     description: SITE_DESCRIPTION,
     images: [{ url: '/og-image.png', width: 1200, height: 630, alt: 'Omniseller' }],
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Omniseller — Good finds. Fair prices. One pickup.',
+    title: 'Omniseller: Good finds. Fair prices. One pickup.',
     description: SITE_DESCRIPTION,
     images: ['/og-image.png'],
   },

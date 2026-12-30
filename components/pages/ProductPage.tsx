@@ -321,7 +321,7 @@ export default function ProductPage({ slug }: { slug: string }) {
           <div className="reviews-action-row">
             {myReview ? (
               <>
-                <span className="reviewed-note"><MessageSquareText size={14} /> You reviewed this product{canEditReview ? ` — you can edit it for ${Math.floor(editSecondsLeft / 60)}:${String(editSecondsLeft % 60).padStart(2, '0')} more.` : '.'}</span>
+                <span className="reviewed-note"><MessageSquareText size={14} /> You reviewed this product{canEditReview ? `. You can edit it for ${Math.floor(editSecondsLeft / 60)}:${String(editSecondsLeft % 60).padStart(2, '0')} more.` : '.'}</span>
                 {canEditReview && (
                   <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditOpen((v) => !v)} aria-expanded={editOpen}>
                     {editOpen ? 'Close edit' : 'Edit review'}
