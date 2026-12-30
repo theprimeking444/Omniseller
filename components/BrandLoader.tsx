@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useEffect, useRef, useState } from 'react';
-import { ShoppingCart } from 'lucide-react';
 
 type SplashPhase = 'intro' | 'reveal' | 'leave';
 
@@ -17,12 +16,12 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
     document.body.style.overflow = 'hidden';
     const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (reduce) {
-      timers.push(window.setTimeout(() => setPhase('leave'), 260));
-      timers.push(window.setTimeout(() => doneRef.current(), 700));
+      timers.push(window.setTimeout(() => setPhase('leave'), 900));
+      timers.push(window.setTimeout(() => doneRef.current(), 1400));
     } else {
-      timers.push(window.setTimeout(() => setPhase('reveal'), 560));
-      timers.push(window.setTimeout(() => setPhase('leave'), 1950));
-      timers.push(window.setTimeout(() => doneRef.current(), 2500));
+      timers.push(window.setTimeout(() => setPhase('reveal'), 400));
+      timers.push(window.setTimeout(() => setPhase('leave'), 2200));
+      timers.push(window.setTimeout(() => doneRef.current(), 2750));
     }
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
@@ -38,16 +37,8 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
       onClick={() => doneRef.current()}
     >
       <div className="splash-inner">
-        <div className="splash-logo">
-          <span className="splash-glow" aria-hidden="true" />
-          <img className="splash-o" src="/omniseller-o.png" alt="" aria-hidden="true" />
-          <img className="splash-word" src="/omniseller-word.png" alt="Omniseller" />
-        </div>
-        <div className="splash-loader" aria-hidden="true">
-          <span className="splash-track"><span className="splash-fill" /></span>
-          <span className="splash-cart"><ShoppingCart size={19} strokeWidth={2.4} /></span>
-        </div>
-        <p className="splash-note">Port Harcourt&rsquo;s marketplace</p>
+        <img className="splash-logo" src="/omniseller-logo.png" alt="Omniseller" />
+        <p className="splash-tagline">Port Harcourt&rsquo;s biggest marketplace</p>
       </div>
     </div>
   );

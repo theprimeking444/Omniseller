@@ -1839,46 +1839,15 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 }
 
 /* ── Brand opening animation and page loader ──────────────────────────── */
-.splash { position: fixed; inset: 0; z-index: 9999; display: grid; place-items: center; background: radial-gradient(circle at 50% 42%, #ffffff 0%, #fdf5ec 46%, var(--bg) 100%); opacity: 1; transition: opacity .5s ease, transform .55s cubic-bezier(.4, 0, .2, 1); overflow: hidden; cursor: pointer; }
-.splash-leave { opacity: 0; transform: translateY(-16px) scale(1.02); pointer-events: none; }
-.splash-inner { display: flex; flex-direction: column; align-items: center; gap: 20px; padding: 24px; }
-.splash-logo { position: relative; width: clamp(240px, 70vw, 390px); aspect-ratio: 704 / 338; }
-.splash-glow { position: absolute; left: 4%; top: 2%; width: 42%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle, rgba(217, 106, 36, .32), rgba(217, 106, 36, 0) 70%); filter: blur(4px); opacity: 0; animation: splashGlow 1.7s ease-out .1s forwards; }
-.splash-o { position: absolute; z-index: 1; left: 1.136%; top: 2.367%; width: 33.665%; height: 94.97%; transform-origin: 50% 50%; opacity: 0; animation: splashO .62s cubic-bezier(.2, .8, .25, 1) both; }
-.splash-word { position: absolute; z-index: 0; left: 32.386%; top: 62.13%; width: 66.477%; height: 27.81%; transform-origin: 0% 50%; opacity: 0; animation: splashWord .74s cubic-bezier(.22, .9, .24, 1) .5s both; }
-.splash-loader { position: relative; width: min(196px, 52vw); height: 24px; }
-.splash-track { position: absolute; left: 0; right: 0; top: 50%; height: 3px; margin-top: -1.5px; border-radius: 99px; background: rgba(190, 82, 16, .14); overflow: hidden; }
-.splash-fill { position: absolute; inset: 0; border-radius: inherit; background: linear-gradient(90deg, var(--orange-bright), var(--orange)); transform-origin: 0 50%; transform: scaleX(0); animation: splashFill 1.45s cubic-bezier(.45, .05, .25, 1) .55s forwards; }
-.splash-cart { position: absolute; top: 50%; left: 0; display: grid; place-items: center; color: var(--orange); opacity: 0; transform: translate(-50%, -50%); animation: splashCart 1.45s cubic-bezier(.45, .05, .25, 1) .55s forwards; }
-.splash-note { margin: 0; font-size: 10.5px; font-weight: 700; letter-spacing: .22em; text-transform: uppercase; color: var(--muted); opacity: 0; animation: splashNote .6s ease .95s forwards; }
+.splash { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background-color: #F2EFE9; opacity: 1; transition: opacity .5s ease; overflow: hidden; cursor: pointer; font-family: 'Montserrat', 'Arial', sans-serif; }
+.splash-leave { opacity: 0; pointer-events: none; }
+.splash-inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 20px; }
+.splash-logo { width: 280px; max-width: 80vw; height: auto; display: block; margin-bottom: 14px; }
+.splash-tagline { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; background: linear-gradient(110deg, #CC5500 35%, #FFD19A 50%, #CC5500 65%); background-size: 250% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: sheenSwipe 2.4s ease-in-out infinite; }
 
-@keyframes splashO {
-  0% { opacity: 0; transform: scale(.5) rotate(-130deg); }
-  55% { opacity: 1; }
-  80% { transform: scale(1.05) rotate(5deg); }
-  100% { opacity: 1; transform: scale(1) rotate(0deg); }
-}
-@keyframes splashWord {
-  0% { opacity: 0; transform: translateX(-18%); clip-path: inset(0 100% 0 0); }
-  15% { opacity: 1; }
-  100% { opacity: 1; transform: translateX(0); clip-path: inset(0 0 0 0); }
-}
-@keyframes splashGlow {
-  0% { opacity: 0; transform: scale(.65); }
-  100% { opacity: 1; transform: scale(1); }
-}
-@keyframes splashFill {
-  0% { transform: scaleX(0); }
-  100% { transform: scaleX(1); }
-}
-@keyframes splashCart {
-  0% { left: 0%; opacity: 0; transform: translate(-50%, -50%) translateY(-8px) rotate(-8deg) scale(.8); }
-  12% { opacity: 1; transform: translate(-50%, -50%) translateY(0) rotate(0deg) scale(1); }
-  100% { left: 100%; opacity: 1; transform: translate(-50%, -50%) translateY(0) rotate(0deg) scale(1); }
-}
-@keyframes splashNote {
-  0% { opacity: 0; transform: translateY(6px); }
-  100% { opacity: 1; transform: translateY(0); }
+@keyframes sheenSwipe {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
 }
 
 .route-loader { position: fixed; inset: 0; z-index: 9990; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fdf5ec 46%, var(--bg) 100%); animation: routeLoaderIn .16s ease both; }
@@ -1894,9 +1863,7 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 
 @media (prefers-reduced-motion: reduce) {
   .splash { transition: opacity .25s ease; }
-  .splash-leave { transform: none; }
-  .splash-o, .splash-word, .splash-glow, .splash-fill, .splash-cart, .splash-note { animation: none !important; }
-  .splash-o, .splash-word { opacity: 1; transform: none; clip-path: none; }
+  .splash-tagline { animation: none !important; background-position: 100% 0; }
   .splash-glow { opacity: .8; }
   .splash-fill { transform: scaleX(1); }
   .splash-cart { left: 100%; opacity: 1; }

@@ -411,12 +411,15 @@ function uniqueSlug(db: Database.Database, base: string): string {
   return slug;
 }
 
-// The official tagline is "Port Harcourt Marketplace." Older banners used the old line.
+// The official tagline is "Port Harcourt's biggest marketplace." Older banners used older lines.
 function migrateTagline(db: Database.Database) {
-  const done = db.prepare("SELECT value FROM settings WHERE key = 'tagline_v1'").get();
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'tagline_v2'").get();
   if (done) return;
-  db.prepare('UPDATE banners SET title = ? WHERE title = ?').run('Port Harcourt Marketplace.', 'Good finds. Fair prices. One pickup.');
-  db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('tagline_v1', '1')").run();
+  const update = db.prepare('UPDATE banners SET title = ? WHERE title = ?');
+  for (const old of ['Good finds. Fair prices. One pickup.', 'Port Harcourt Marketplace.']) {
+    update.run("Port Harcourt's biggest marketplace.", old);
+  }
+  db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('tagline_v2', '1')").run();
 }
 
 // CHOBA pickup now runs from Bahamas Estate, Choba: Friday 9AM-4PM, Saturday 10AM-3PM.
