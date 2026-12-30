@@ -42,11 +42,6 @@ export default function HomePage() {
   const [copied, setCopied] = useState('');
   const countdown = useCountdown();
   const themeInfo = getTheme(theme);
-  const reduced = useRef(false);
-
-  useEffect(() => {
-    reduced.current = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-  }, []);
 
   useEffect(() => {
     let cancelled = false;
@@ -101,7 +96,7 @@ export default function HomePage() {
   useEffect(() => {
     if (slides.length < 2) return;
     const t = window.setInterval(() => {
-      if (!reduced.current) setSlide((s) => (s + 1) % slides.length);
+      setSlide((s) => (s + 1) % slides.length);
     }, 2500);
     return () => window.clearInterval(t);
   }, [slides.length]);

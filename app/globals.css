@@ -1458,6 +1458,10 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
   [data-reveal] { opacity: 1 !important; transform: none !important; }
   .snow-layer, .theme-decor { display: none !important; }
   .fly-item { display: none !important; }
+  /* Keep the top strip, hero banner change and splash sheen moving on phones that report reduced motion (common with Android battery saver). */
+  .strip-track { animation: stripScroll 22s linear infinite !important; }
+  .home-hero-copy { animation: heroCopy .45s ease both !important; }
+  .splash-tagline { animation: sheenSwipe 2.4s ease-in-out infinite !important; }
 }
 
 /* ── Jumia + Temu inspired home ─────────────────────────────── */
@@ -1833,10 +1837,6 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
   .strip-ticker { min-height: 28px; }
   .strip-group { font-size: 10.5px; gap: 18px; padding-right: 18px; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .strip-ticker { overflow-x: auto; scrollbar-width: none; }
-  .strip-track { animation: none; }
-}
 
 /* ── Brand opening animation and page loader ──────────────────────────── */
 .splash { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; background-color: #F2EFE9; opacity: 1; transition: opacity .5s ease; overflow: hidden; cursor: pointer; font-family: 'Montserrat', 'Arial', sans-serif; }
@@ -1863,7 +1863,6 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 
 @media (prefers-reduced-motion: reduce) {
   .splash { transition: opacity .25s ease; }
-  .splash-tagline { animation: none !important; background-position: 100% 0; }
   .route-loader { animation: none; }
   .route-loader-mark img, .route-loader-bar span { animation: none; }
   .route-loader-bar span { left: 30%; }
