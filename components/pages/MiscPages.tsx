@@ -487,8 +487,8 @@ export function HelpPage() {
             <h2><Mail size={20} /> Contact support</h2>
             <p>Include your order reference so we can help faster.</p>
             <a href="mailto:support@omniseller.ng" className="btn btn-dark btn-block"><Mail size={16} /> support@omniseller.ng</a>
-            <p className="summary-help">We reply within one working day. For urgent pickup issues, contact 08100000000.</p>
-            <a href="https://wa.me/2348100000000" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-block">Chat on WhatsApp: 08100000000</a>
+            <p className="summary-help">We reply within one working day. For urgent pickup issues, contact 0810 683 0704.</p>
+            <a href="https://wa.me/2348106830704" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-block">Chat on WhatsApp: 0810 683 0704</a>
           </section>
 
           <section className="help-card" data-reveal>
