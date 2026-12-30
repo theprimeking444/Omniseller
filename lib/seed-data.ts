@@ -1,4 +1,4 @@
-import type { Banner, PickupPoint, Voucher } from './types';
+import type { Banner, PickupPoint } from './types';
 
 export const SEED_CATEGORIES = [
   { name: 'Jewelry', slug: 'jewelry', icon: 'Gem', sort: 1 },
@@ -801,45 +801,6 @@ export const SEED_PICKUP_POINTS: Omit<PickupPoint, 'id'>[] = [
     saturday_close: '15:00',
     active: 1,
     sort: 2,
-  },
-];
-
-export const SEED_VOUCHERS: Omit<Voucher, 'id'>[] = [
-  {
-    code: 'WELCOME10',
-    description: '10% off your first order',
-    type: 'percent',
-    value: 10,
-    min_spend: 5000,
-    max_discount: 3000,
-    active: 1,
-    expires_at: '2027-12-31',
-    usage_limit: 500,
-    used: 0,
-  },
-  {
-    code: 'FESTIVE2000',
-    description: '₦2,000 off orders from ₦20,000',
-    type: 'fixed',
-    value: 2000,
-    min_spend: 20000,
-    max_discount: null,
-    active: 1,
-    expires_at: '2027-01-31',
-    usage_limit: 200,
-    used: 0,
-  },
-  {
-    code: 'PICKUP5',
-    description: '5% off any order, up to ₦1,500',
-    type: 'percent',
-    value: 5,
-    min_spend: 0,
-    max_discount: 1500,
-    active: 1,
-    expires_at: '2027-06-30',
-    usage_limit: 1000,
-    used: 0,
   },
 ];
 

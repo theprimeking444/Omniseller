@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
-import { SEED_BANNERS, SEED_CATEGORIES, SEED_PICKUP_POINTS, SEED_PRODUCTS, SEED_VOUCHERS } from './seed-data';
+import { SEED_BANNERS, SEED_CATEGORIES, SEED_PICKUP_POINTS, SEED_PRODUCTS } from './seed-data';
 import { slugify } from './format';
 import type { Product, Review } from './types';
 
@@ -248,12 +248,9 @@ function initDb(): Database.Database {
     if (!orderCols.some((c) => c.name === name)) db.exec(`ALTER TABLE orders ADD COLUMN ${name} ${def}`);
   }
 
-  // Copy and pickup address updates for older databases.
+  // Review edit time column for older databases.
   const reviewCols = db.prepare('PRAGMA table_info(reviews)').all() as { name: string }[];
   if (!reviewCols.some((c) => c.name === 'updated_at')) db.exec('ALTER TABLE reviews ADD COLUMN updated_at TEXT');
-  db.prepare('UPDATE pickup_points SET address = ? WHERE address IN (?, ?, ?)').run('FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Laundry Shop, Block A, Mandela Hostel', 'Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT');
-  db.prepare("UPDATE banners SET cta_label = 'Shop now' WHERE cta_label = 'Start shopping'").run();
-  db.prepare("UPDATE banners SET subtitle = REPLACE(subtitle, 'Port Harcourt City', 'Portharcourt City') WHERE subtitle LIKE '%Port Harcourt City%'").run();
   db.prepare("INSERT OR IGNORE INTO settings (key, value) VALUES ('social_links', ?)").run(
     JSON.stringify({ whatsapp: 'https://whatsapp.com/channel/0029VbABEn6FcovzR9HeDg06', instagram: '', tiktok: '', facebook: '', x: '' }),
   );
@@ -262,6 +259,8 @@ function initDb(): Database.Database {
   seedIfNeeded(db);
   migrateCatalogue(db);
   purgeSeedCatalogue(db);
+  purgeVouchers(db);
+  migrateOldCopy(db);
   migrateTagline(db);
   migratePickupChoba(db);
   seedDeliveryLocations(db);
@@ -411,6 +410,29 @@ function uniqueSlug(db: Database.Database, base: string): string {
   return slug;
 }
 
+// One-time copy and pickup address updates for older databases. These run once only,
+// so later admin edits to banners and pickup points are never changed on restart.
+function migrateOldCopy(db: Database.Database) {
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'old_copy_v1'").get();
+  if (done) return;
+  db.prepare('UPDATE pickup_points SET address = ? WHERE address IN (?, ?, ?)').run('FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Laundry Shop, Block A, Mandela Hostel', 'Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT');
+  db.prepare("UPDATE banners SET cta_label = 'Shop now' WHERE cta_label = 'Start shopping'").run();
+  db.prepare("UPDATE banners SET subtitle = REPLACE(subtitle, 'Port Harcourt City', 'Portharcourt City') WHERE subtitle LIKE '%Port Harcourt City%'").run();
+  db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('old_copy_v1', '1')").run();
+}
+
+// One-time cleanup: removes every voucher that was seeded by older builds.
+// Vouchers are now created only by the admin, and a deleted voucher stays deleted.
+function purgeVouchers(db: Database.Database) {
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'vouchers_purged_v1'").get();
+  if (done) return;
+  const tx = db.transaction(() => {
+    db.prepare('DELETE FROM vouchers').run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('vouchers_purged_v1', '1')").run();
+  });
+  tx();
+}
+
 // The official tagline is "Port Harcourt's biggest marketplace." Older banners used older lines.
 function migrateTagline(db: Database.Database) {
   const done = db.prepare("SELECT value FROM settings WHERE key = 'tagline_v2'").get();
@@ -475,10 +497,7 @@ function seedIfNeeded(db: Database.Database) {
       insertPickup.run(p.name, p.address, p.weekday_label, p.weekday_open, p.weekday_close, p.saturday_label, p.saturday_open, p.saturday_close, p.active, p.sort);
     }
 
-    const insertVoucher = db.prepare('INSERT INTO vouchers (code, description, type, value, min_spend, max_discount, active, expires_at, usage_limit, used) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)');
-    for (const v of SEED_VOUCHERS) {
-      insertVoucher.run(v.code, v.description, v.type, v.value, v.min_spend, v.max_discount, v.active, v.expires_at, v.usage_limit, v.used);
-    }
+    // Vouchers are not seeded. The admin adds real vouchers when they are needed.
 
     db.prepare("INSERT INTO settings (key, value) VALUES ('theme', 'christmas')").run();
     db.prepare("INSERT INTO settings (key, value) VALUES ('seeded', '1')").run();
