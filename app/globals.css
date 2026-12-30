@@ -1864,10 +1864,6 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 @media (prefers-reduced-motion: reduce) {
   .splash { transition: opacity .25s ease; }
   .splash-tagline { animation: none !important; background-position: 100% 0; }
-  .splash-glow { opacity: .8; }
-  .splash-fill { transform: scaleX(1); }
-  .splash-cart { left: 100%; opacity: 1; }
-  .splash-note { opacity: 1; }
   .route-loader { animation: none; }
   .route-loader-mark img, .route-loader-bar span { animation: none; }
   .route-loader-bar span { left: 30%; }
