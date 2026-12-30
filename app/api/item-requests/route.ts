@@ -37,6 +37,7 @@ export async function POST(request: Request) {
     const notify = body.notify === false || body.notify === 0 ? 0 : 1;
 
     if (title.length < 3 || title.length > 120) return jsonError('Tell us the item you want (3 to 120 characters).');
+    if (details.length < 3) return jsonError('Add details: size, colour, brand, or where you saw it.');
     if (name.length < 2) return jsonError('Enter your name.');
     if (!isEmail(email)) return jsonError('Enter a valid email address so we can reach you.');
     if (phone && !/^[0-9+\-\s]{7,20}$/.test(phone)) return jsonError('Enter a valid phone number.');

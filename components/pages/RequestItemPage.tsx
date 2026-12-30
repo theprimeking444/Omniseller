@@ -84,6 +84,10 @@ export default function RequestItemPage() {
       setError('Tell us the item you want.');
       return;
     }
+    if (details.trim().length < 3) {
+      setError('Add details: size, colour, brand, or where you saw it.');
+      return;
+    }
     if (name.trim().length < 2) {
       setError('Enter your name.');
       return;
@@ -178,8 +182,8 @@ export default function RequestItemPage() {
               <input value={title} onChange={(e) => setTitle(e.target.value)} maxLength={120} placeholder="e.g. Black air fryer 4.5L" required />
             </label>
             <label className="field field-wide">
-              <span>Details — optional</span>
-              <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={1000} placeholder="Size, colour, brand, or where you saw it" />
+              <span>Details</span>
+              <textarea value={details} onChange={(e) => setDetails(e.target.value)} rows={3} maxLength={1000} placeholder="Size, colour, brand, or where you saw it" required />
             </label>
             <label className="field">
               <span>Budget (₦) — optional</span>
