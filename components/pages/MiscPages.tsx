@@ -236,11 +236,11 @@ type PendingItem = {
 
 export type ReviewTarget = { productId?: number; orderItemId?: number; productTitle: string; productSlug: string };
 
-export function ReviewForm({ target, onDone }: { target: ReviewTarget; onDone: (result: { title: string; slug: string }) => void }) {
+export function ReviewForm({ target, onDone, review }: { target: ReviewTarget; onDone: (result: { title: string; slug: string }) => void; review?: { id: number; rating: number; body: string } }) {
   const { toast, bump } = useStore();
-  const [rating, setRating] = useState(0);
+  const [rating, setRating] = useState(review?.rating || 0);
   const [hover, setHover] = useState(0);
-  const [body, setBody] = useState('');
+  const [body, setBody] = useState(review?.body || '');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
 
@@ -260,17 +260,23 @@ export function ReviewForm({ target, onDone }: { target: ReviewTarget; onDone: (
     }
     setBusy(true);
     try {
-      const res = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(target.orderItemId ? { order_item_id: target.orderItemId, rating, body: body.trim() } : { product_id: target.productId, rating, body: body.trim() }),
-      });
+      const res = review
+        ? await fetch(`/api/reviews/${review.id}`, {
+            method: 'PATCH',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ rating, body: body.trim() }),
+          })
+        : await fetch('/api/reviews', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(target.orderItemId ? { order_item_id: target.orderItemId, rating, body: body.trim() } : { product_id: target.productId, rating, body: body.trim() }),
+          });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         setError(data.error || 'We could not save your review.');
         return;
       }
-      toast('Your review is live.');
+      toast(review ? 'Your review is updated.' : 'Your review is live.');
       bump();
       onDone({ title: target.productTitle, slug: target.productSlug });
     } catch {
@@ -316,7 +322,7 @@ export function ReviewForm({ target, onDone }: { target: ReviewTarget; onDone: (
 
       {error && <Alert tone="error">{error}</Alert>}
       <button type="submit" className="btn btn-primary" disabled={busy || !rating || body.trim().length < 10}>
-        {busy ? <Spinner size={16} /> : <MessageSquareText size={16} />} {busy ? 'Posting review…' : 'Post review'}
+        {busy ? <Spinner size={16} /> : <MessageSquareText size={16} />} {busy ? (review ? 'Saving…' : 'Posting review…') : review ? 'Save changes' : 'Post review'}
       </button>
     </form>
   );

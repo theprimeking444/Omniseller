@@ -280,7 +280,7 @@ export default function AccountPage() {
             <section className="account-card danger-zone" data-reveal>
               <div className="account-card-head">
                 <h2><Trash2 size={19} /> Delete account</h2>
-                <p>This removes your account, wishlist and saved details for good. It cannot be undone.</p>
+                <p>This removes your account, orders, reviews, listings, wishlist and saved details for good. It cannot be undone.</p>
               </div>
               <button type="button" className="btn btn-outline danger" onClick={() => { setDeleteErr(''); setDeleteText(''); setDeleteOpen(true); }}><Trash2 size={16} /> Delete my account</button>
             </section>
@@ -302,7 +302,7 @@ export default function AccountPage() {
 
       <Modal open={deleteOpen} onClose={() => setDeleteOpen(false)} title="Delete my account">
         <div className="delete-account-modal">
-          <p>This is permanent. Your account, wishlist and saved details will be removed.</p>
+          <p>This is permanent. Your account, orders, reviews, listings, wishlist and saved details will be removed.</p>
           <p>Type <strong>DELETE</strong> below to confirm.</p>
           <label className="field">
             <span>Type DELETE to confirm</span>

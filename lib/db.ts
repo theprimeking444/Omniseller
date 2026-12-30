@@ -249,6 +249,8 @@ function initDb(): Database.Database {
   }
 
   // Copy and pickup address updates for older databases.
+  const reviewCols = db.prepare('PRAGMA table_info(reviews)').all() as { name: string }[];
+  if (!reviewCols.some((c) => c.name === 'updated_at')) db.exec('ALTER TABLE reviews ADD COLUMN updated_at TEXT');
   db.prepare('UPDATE pickup_points SET address = ? WHERE address IN (?, ?, ?)').run('FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Laundry Shop, Block A, Mandela Hostel', 'Ground floor, Block A, Mandela Hostel, UNIPORT', 'FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT');
   db.prepare("UPDATE banners SET cta_label = 'Shop now' WHERE cta_label = 'Start shopping'").run();
   db.prepare("UPDATE banners SET subtitle = REPLACE(subtitle, 'Port Harcourt City', 'Portharcourt City') WHERE subtitle LIKE '%Port Harcourt City%'").run();
@@ -259,6 +261,7 @@ function initDb(): Database.Database {
   ensureAdmin(db);
   seedIfNeeded(db);
   migrateCatalogue(db);
+  purgeSeedCatalogue(db);
   migratePickupChoba(db);
   seedDeliveryLocations(db);
   return db;
@@ -447,49 +450,8 @@ function seedIfNeeded(db: Database.Database) {
       catIds.set(c.slug, Number(info.lastInsertRowid));
     }
 
-    const insertProduct = db.prepare(`
-      INSERT INTO products (title, slug, description, category_id, price, compare_at_price, was_price_confirmed, stock, sizes, colors, images, is_sample, status, is_flash, is_top, is_new, created_at, updated_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'approved', ?, ?, ?, datetime('now', ?), datetime('now', ?))
-    `);
-    const insertReview = db.prepare(`
-      INSERT INTO reviews (product_id, author_name, rating, body, is_demo, created_at)
-      VALUES (?, ?, ?, ?, 0, datetime('now', ?))
-    `);
-
-    let index = 0;
-    for (const p of SEED_PRODUCTS) {
-      index++;
-      const categoryId = catIds.get(p.category);
-      if (!categoryId) throw new Error(`Unknown seed category: ${p.category}`);
-      const stock = p.isLive ? p.stock : p.stock > 0 ? p.stock : 10 + ((index * 7) % 15);
-      const compare = p.wasPriceConfirmed && p.compareAt && p.compareAt > p.price ? p.compareAt : null;
-      const ago = `-${index + 2} days`;
-      const info = insertProduct.run(
-        p.title,
-        uniqueSlug(db, p.title),
-        p.description,
-        categoryId,
-        p.price,
-        compare,
-        compare ? 1 : 0,
-        stock,
-        JSON.stringify(p.sizes || []),
-        JSON.stringify(p.colors || []),
-        JSON.stringify(p.images),
-        0,
-        p.isFlash ? 1 : 0,
-        p.isTop ? 1 : 0,
-        p.isNew ? 1 : 0,
-        ago,
-        ago,
-      );
-      const productId = Number(info.lastInsertRowid);
-      if (p.reviews) {
-        for (const r of p.reviews) {
-          insertReview.run(productId, r.author, r.rating, r.body, `-${r.daysAgo} days`);
-        }
-      }
-    }
+    // Products and reviews are not seeded. Vendors and the admin add the real goods,
+    // and signed-in customers write the reviews.
 
     const insertBanner = db.prepare('INSERT INTO banners (eyebrow, title, subtitle, cta_label, cta_link, theme, tone, active, sort) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
     for (const b of SEED_BANNERS) {
@@ -521,22 +483,23 @@ function migrateCatalogue(db: Database.Database) {
     db.prepare('UPDATE products SET is_sample = 0, stock = 10 + ((id * 7) % 15) WHERE is_sample = 1 AND stock <= 0').run();
     db.prepare('UPDATE products SET is_sample = 0 WHERE is_sample = 1').run();
     db.prepare('UPDATE reviews SET is_demo = 0 WHERE is_demo != 0').run();
-
-    const findProduct = db.prepare('SELECT id FROM products WHERE title = ?');
-    const findReview = db.prepare('SELECT id FROM reviews WHERE product_id = ? AND author_name = ?');
-    const updateRating = db.prepare('UPDATE reviews SET rating = ? WHERE id = ?');
-    const insertReview = db.prepare("INSERT INTO reviews (product_id, author_name, rating, body, is_demo, created_at) VALUES (?, ?, ?, ?, 0, datetime('now', ?))");
-    for (const p of SEED_PRODUCTS) {
-      if (!p.reviews?.length) continue;
-      const row = findProduct.get(p.title) as { id: number } | undefined;
-      if (!row) continue;
-      for (const r of p.reviews) {
-        const existing = findReview.get(row.id, r.author) as { id: number } | undefined;
-        if (existing) updateRating.run(r.rating, existing.id);
-        else insertReview.run(row.id, r.author, r.rating, r.body, `-${r.daysAgo} days`);
-      }
-    }
     db.prepare("INSERT INTO settings (key, value) VALUES ('catalogue_v2', '1')").run();
+  });
+  tx();
+}
+
+// One-time cleanup: removes the demo products that older builds seeded and every
+// review that was not written by a signed-in customer. This runs once and never again,
+// so anything the admin or a vendor deletes stays deleted.
+function purgeSeedCatalogue(db: Database.Database) {
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'seed_catalogue_purged_v1'").get();
+  if (done) return;
+  const tx = db.transaction(() => {
+    const delProduct = db.prepare('DELETE FROM products WHERE vendor_id IS NULL AND title = ?');
+    for (const p of SEED_PRODUCTS) delProduct.run(p.title);
+    // Seeded reviews have no real user behind them; reviews on deleted products go by cascade.
+    db.prepare('DELETE FROM reviews WHERE user_id IS NULL AND order_item_id IS NULL').run();
+    db.prepare("INSERT INTO settings (key, value) VALUES ('seed_catalogue_purged_v1', '1')").run();
   });
   tx();
 }

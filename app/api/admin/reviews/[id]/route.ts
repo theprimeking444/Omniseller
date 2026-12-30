@@ -12,10 +12,7 @@ export async function DELETE(_request: Request, ctx: { params: Promise<{ id: str
     const db = getDb();
     const row = db.prepare('SELECT * FROM reviews WHERE id = ?').get(Number(id)) as Record<string, unknown> | undefined;
     if (!row) return jsonError('Review not found.', 404);
-    db.transaction(() => {
-      db.prepare('DELETE FROM reviews WHERE id = ?').run(Number(id));
-      if (row.order_item_id) db.prepare('UPDATE order_items SET reviewed = 0 WHERE id = ?').run(Number(row.order_item_id));
-    })();
+    db.prepare('DELETE FROM reviews WHERE id = ?').run(Number(id));
     return NextResponse.json({ ok: true });
   } catch (error) {
     console.error('review delete error', error);

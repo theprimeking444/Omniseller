@@ -15,18 +15,19 @@ export async function DELETE(request: Request) {
       return jsonError('Type DELETE to confirm.');
     }
     const db = getDb();
-    const orders = db.prepare('SELECT COUNT(*) AS n FROM orders WHERE user_id = ?').get(user.id) as { n: number };
-    if (orders.n > 0) {
-      return jsonError('This account has order records, so it cannot be deleted automatically. Contact support@omniseller.ng and we will remove it for you.', 409);
-    }
-    if (user.vendor_status === 'approved') {
-      const live = db.prepare("SELECT COUNT(*) AS n FROM products WHERE vendor_id = ? AND status = 'approved'").get(user.id) as { n: number };
-      if (live.n > 0) return jsonError('Move or remove your live products before you delete your account.', 409);
-    }
     const token = await getSessionToken();
+    // Remove everything that belongs to this account so it is gone for good.
+    db.transaction(() => {
+      db.prepare('DELETE FROM orders WHERE user_id = ?').run(user.id);
+      db.prepare('DELETE FROM reviews WHERE user_id = ?').run(user.id);
+      db.prepare('DELETE FROM products WHERE vendor_id = ?').run(user.id);
+      db.prepare('DELETE FROM item_requests WHERE user_id = ? OR lower(email) = lower(?)').run(user.id, user.email);
+      db.prepare('DELETE FROM wishlist WHERE user_id = ?').run(user.id);
+      db.prepare('DELETE FROM sessions WHERE user_id = ?').run(user.id);
+      db.prepare('DELETE FROM password_resets WHERE user_id = ?').run(user.id);
+      db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
+    })();
     destroySession(token);
-    db.prepare("UPDATE products SET vendor_id = NULL WHERE vendor_id = ?").run(user.id);
-    db.prepare('DELETE FROM users WHERE id = ?').run(user.id);
     const res = NextResponse.json({ ok: true });
     clearSessionCookie(res);
     return res;

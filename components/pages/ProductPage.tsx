@@ -22,6 +22,15 @@ export default function ProductPage({ slug }: { slug: string }) {
   const [color, setColor] = useState('');
   const [qty, setQty] = useState(1);
   const [showReviewForm, setShowReviewForm] = useState(false);
+  const [editOpen, setEditOpen] = useState(false);
+  const [now, setNow] = useState(() => Date.now());
+  const myReviewId = user ? reviews.find((r) => r.user_id === user.id)?.id : undefined;
+
+  useEffect(() => {
+    if (!myReviewId) return;
+    const timer = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(timer);
+  }, [myReviewId]);
 
   useEffect(() => {
     let cancelled = false;
@@ -31,6 +40,8 @@ export default function ProductPage({ slug }: { slug: string }) {
     setImgIndex(0);
     setQty(1);
     setShowReviewForm(false);
+    setEditOpen(false);
+    setNow(Date.now());
     fetch(`/api/products/${encodeURIComponent(slug)}`, { cache: 'no-store' })
       .then(async (r) => {
         const data = await r.json().catch(() => ({}));
@@ -130,6 +141,10 @@ export default function ProductPage({ slug }: { slug: string }) {
 
   const reviewWord = reviews.length === 1 ? 'review' : 'reviews';
   const myReview = user ? reviews.find((r) => r.user_id === user.id) : null;
+  const editSecondsLeft = myReview
+    ? Math.max(0, 300 - Math.floor((now - Date.parse(myReview.created_at.includes('T') ? myReview.created_at : `${myReview.created_at.replace(' ', 'T')}Z`)) / 1000))
+    : 0;
+  const canEditReview = Boolean(myReview) && editSecondsLeft > 0;
 
   return (
     <div className="product-page">
@@ -305,7 +320,14 @@ export default function ProductPage({ slug }: { slug: string }) {
 
           <div className="reviews-action-row">
             {myReview ? (
-              <span className="reviewed-note"><MessageSquareText size={14} /> You reviewed this product</span>
+              <>
+                <span className="reviewed-note"><MessageSquareText size={14} /> You reviewed this product{canEditReview ? ` — you can edit it for ${Math.floor(editSecondsLeft / 60)}:${String(editSecondsLeft % 60).padStart(2, '0')} more.` : '.'}</span>
+                {canEditReview && (
+                  <button type="button" className="btn btn-outline btn-sm" onClick={() => setEditOpen((v) => !v)} aria-expanded={editOpen}>
+                    {editOpen ? 'Close edit' : 'Edit review'}
+                  </button>
+                )}
+              </>
             ) : user ? (
               <button type="button" className="btn btn-primary btn-sm" onClick={() => setShowReviewForm((v) => !v)} aria-expanded={showReviewForm}>
                 <MessageSquareText size={16} /> {showReviewForm ? 'Close review form' : 'Write a review'}
@@ -316,6 +338,22 @@ export default function ProductPage({ slug }: { slug: string }) {
               </button>
             )}
           </div>
+
+          {editOpen && myReview && canEditReview && (
+            <div className="pending-card review-add-card" data-reveal>
+              <h3>Edit your review</h3>
+              {editSecondsLeft > 0 && <p className="summary-help">You can change this review until 5 minutes after you posted it.</p>}
+              <ReviewForm
+                review={{ id: myReview.id, rating: myReview.rating, body: myReview.body }}
+                target={{ productId: product.id, productTitle: product.title, productSlug: product.slug }}
+                onDone={() => {
+                  setEditOpen(false);
+                  toast('Your review is updated.');
+                  bump();
+                }}
+              />
+            </div>
+          )}
 
           {showReviewForm && user && !myReview && (
             <div className="pending-card review-add-card" data-reveal>

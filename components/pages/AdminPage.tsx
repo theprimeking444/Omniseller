@@ -1088,7 +1088,7 @@ export default function AdminPage() {
           {/* ── Reviews ──────────────────────────────────────────── */}
           {tab === 'reviews' && (
             <section className="panel" data-reveal>
-              <div className="panel-head"><div><h2>Reviews</h2><p>Customer reviews across all products. Deleting a review removes it from the product page and lets that customer review the item again.</p></div></div>
+              <div className="panel-head"><div><h2>Reviews</h2><p>Customer reviews across all products. Deleting a review removes it for good. It will not come back.</p></div></div>
               {reviews.length === 0 ? (
                 <div className="table-empty">No reviews yet.</div>
               ) : (
@@ -1106,7 +1106,7 @@ export default function AdminPage() {
                       </div>
                       <p>{r.body}</p>
                       <div className="admin-review-foot">
-                        <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `review-${r.id}`} onClick={() => { if (window.confirm('Delete this review? It will be removed from the product page and the customer can submit a new one.')) deleteRow(`/api/admin/reviews/${r.id}`, 'Review deleted.', `review-${r.id}`); }}><Trash2 size={14} /> Delete review</button>
+                        <button type="button" className="btn btn-ghost btn-xs danger" disabled={busyId === `review-${r.id}`} onClick={() => { if (window.confirm('Delete this review? It will be removed for good and will not come back.')) deleteRow(`/api/admin/reviews/${r.id}`, 'Review deleted.', `review-${r.id}`); }}><Trash2 size={14} /> Delete review</button>
                       </div>
                     </article>
                   ))}
