@@ -74,18 +74,15 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     else window.history.pushState({}, '', to);
     setRoute(window.location.pathname + window.location.search);
     window.scrollTo({ top: 0, behavior: 'auto' });
-    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (!reduce) {
-      window.clearTimeout(navHide.current);
-      window.clearTimeout(navDone.current);
+    window.clearTimeout(navHide.current);
+    window.clearTimeout(navDone.current);
+    setRouteLeaving(false);
+    setRouteLoading(true);
+    navHide.current = window.setTimeout(() => setRouteLeaving(true), 560);
+    navDone.current = window.setTimeout(() => {
+      setRouteLoading(false);
       setRouteLeaving(false);
-      setRouteLoading(true);
-      navHide.current = window.setTimeout(() => setRouteLeaving(true), 560);
-      navDone.current = window.setTimeout(() => {
-        setRouteLoading(false);
-        setRouteLeaving(false);
-      }, 820);
-    }
+    }, 820);
   }, []);
 
   useEffect(() => () => {
@@ -355,7 +352,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
 
   const flyToCart = useCallback((image: string, point?: { clientX: number; clientY: number }) => {
     if (!point || !image) return;
-    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return;
     const target = document.getElementById('cart-target');
     if (!target) return;
     const t = target.getBoundingClientRect();

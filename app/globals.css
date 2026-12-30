@@ -1452,18 +1452,6 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
   .reviews-score strong { font-size: 21px; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  html { scroll-behavior: auto; }
-  *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
-  [data-reveal] { opacity: 1 !important; transform: none !important; }
-  .snow-layer, .theme-decor { display: none !important; }
-  .fly-item { display: none !important; }
-  /* Keep the top strip, hero banner change and splash sheen moving on phones that report reduced motion (common with Android battery saver). */
-  .strip-track { animation: stripScroll 22s linear infinite !important; }
-  .home-hero-copy { animation: heroCopy .45s ease both !important; }
-  .splash-tagline { animation: sheenSwipe 2.4s ease-in-out infinite !important; }
-}
-
 /* ── Jumia + Temu inspired home ─────────────────────────────── */
 .menu-btn { display: none; }
 .menu-backdrop { position: fixed; inset: 0; z-index: 90; background: rgba(16, 12, 8, .48); display: flex; }
@@ -1860,13 +1848,6 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 @keyframes oSpin { to { transform: rotate(360deg); } }
 @keyframes routeLoaderIn { from { opacity: 0; } to { opacity: 1; } }
 @keyframes routeLoaderSlide { 0% { left: -40%; } 100% { left: 100%; } }
-
-@media (prefers-reduced-motion: reduce) {
-  .splash { transition: opacity .25s ease; }
-  .route-loader { animation: none; }
-  .route-loader-mark img, .route-loader-bar span { animation: none; }
-  .route-loader-bar span { left: 30%; }
-}
 
 /* Live search suggestions */
 .header-search { position: relative; }

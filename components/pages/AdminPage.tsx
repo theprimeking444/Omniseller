@@ -880,7 +880,7 @@ export default function AdminPage() {
           {/* ── Themes ───────────────────────────────────────────── */}
           {tab === 'themes' && (
             <section className="panel" data-reveal>
-              <div className="panel-head"><div><h2>Seasonal theme</h2><p>The active theme changes the top strip message, hero banners, gentle background accents and, at Christmas, falling snow. Motion respects the visitor’s reduced-motion setting.</p></div></div>
+              <div className="panel-head"><div><h2>Seasonal theme</h2><p>The active theme changes the top strip message, hero banners, gentle background accents and, at Christmas, falling snow. All animations show on every phone and computer.</p></div></div>
               <div className="theme-grid">
                 {THEMES.map((t) => {
                   const active = t.id === theme;

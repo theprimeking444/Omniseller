@@ -14,15 +14,10 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
     const timers: number[] = [];
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    const reduce = typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      timers.push(window.setTimeout(() => setPhase('leave'), 900));
-      timers.push(window.setTimeout(() => doneRef.current(), 1400));
-    } else {
-      timers.push(window.setTimeout(() => setPhase('reveal'), 400));
-      timers.push(window.setTimeout(() => setPhase('leave'), 2200));
-      timers.push(window.setTimeout(() => doneRef.current(), 2750));
-    }
+    // The splash always plays on every device.
+    timers.push(window.setTimeout(() => setPhase('reveal'), 400));
+    timers.push(window.setTimeout(() => setPhase('leave'), 2200));
+    timers.push(window.setTimeout(() => doneRef.current(), 2750));
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
       document.body.style.overflow = prevOverflow;
