@@ -262,6 +262,7 @@ function initDb(): Database.Database {
   seedIfNeeded(db);
   migrateCatalogue(db);
   purgeSeedCatalogue(db);
+  migrateTagline(db);
   migratePickupChoba(db);
   seedDeliveryLocations(db);
   return db;
@@ -408,6 +409,14 @@ function uniqueSlug(db: Database.Database, base: string): string {
     slug = `${slugify(base)}-${n++}`;
   }
   return slug;
+}
+
+// The official tagline is "Port Harcourt Marketplace." Older banners used the old line.
+function migrateTagline(db: Database.Database) {
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'tagline_v1'").get();
+  if (done) return;
+  db.prepare('UPDATE banners SET title = ? WHERE title = ?').run('Port Harcourt Marketplace.', 'Good finds. Fair prices. One pickup.');
+  db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('tagline_v1', '1')").run();
 }
 
 // CHOBA pickup now runs from Bahamas Estate, Choba: Friday 9AM-4PM, Saturday 10AM-3PM.
