@@ -1585,14 +1585,14 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 .dept-chip.on { background: var(--orange); border-color: var(--orange); color: #fff; }
 
 .home-hero-wrap { padding-top: 16px; }
-.home-hero { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; border-radius: 16px; overflow: hidden; background: linear-gradient(115deg, #BE5210, #D96A24); color: #fff; border: 1px solid #8F3E0C; min-height: 236px; }
-.home-hero-copy { padding: 28px 32px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; position: relative; z-index: 2; animation: heroCopy .45s ease both; }
-.home-hero-badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; background: #D96A24; color: #1B1B1B; font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-.home-hero h1 { font-family: var(--font-serif); font-size: clamp(28px, 3.4vw, 40px); line-height: 1.08; letter-spacing: -.02em; margin: 0; color: #fff; font-weight: 700; }
-.home-hero p { font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, .92); margin: 0; max-width: 480px; }
+.home-hero { position: relative; display: grid; grid-template-columns: 1.05fr .95fr; border-radius: 16px; overflow: hidden; background: linear-gradient(115deg, #BE5210, #D96A24); color: #fff; border: 1px solid #8F3E0C; height: 312px; min-height: 312px; max-height: 312px; }
+.home-hero-copy { padding: 28px 32px; display: flex; flex-direction: column; align-items: flex-start; justify-content: center; gap: 10px; position: relative; z-index: 2; animation: heroCopy .45s ease both; height: 100%; min-height: 0; overflow: hidden; }
+.home-hero-badge { display: inline-flex; align-items: center; padding: 4px 12px; border-radius: 999px; background: #D96A24; color: #1B1B1B; font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; white-space: nowrap; }
+.home-hero h1 { font-family: var(--font-serif); font-size: clamp(28px, 3.4vw, 40px); line-height: 1.08; letter-spacing: -.02em; margin: 0; color: #fff; font-weight: 700; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.home-hero p { font-size: 14px; line-height: 1.55; color: rgba(255, 255, 255, .92); margin: 0; max-width: 480px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .home-hero-cta { display: inline-flex; align-items: center; gap: 8px; margin-top: 4px; padding: 11px 22px; border-radius: 999px; background: #fff; color: var(--orange); font-size: 13.5px; font-weight: 700; text-decoration: none; transition: background .15s ease; }
 .home-hero-cta:hover { background: #F5F3EF; }
-.home-hero-art { width: 100%; height: 100%; min-height: 236px; object-fit: cover; display: block; }
+.home-hero-art { width: 100%; height: 100%; min-height: 0; object-fit: cover; display: block; }
 .home-hero-controls { display: flex; justify-content: center; align-items: center; gap: 9px; margin-top: 10px; }
 .home-hero-controls > button { width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--line); background: #fff; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
 .home-hero-controls > button:hover { border-color: var(--orange); color: var(--orange); }
@@ -1720,10 +1720,10 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 }
 
 @media (max-width: 760px) {
-  .home-hero { display: block; min-height: 0; border-radius: 12px; }
+  .home-hero { display: block; height: 220px; min-height: 220px; max-height: 220px; border-radius: 12px; }
   .home-hero-art { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; object-fit: cover; opacity: .55; z-index: 0; }
   .home-hero::after { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: linear-gradient(90deg, #BE5210 28%, rgba(190, 82, 16, .86) 55%, rgba(190, 82, 16, .12)); }
-  .home-hero-copy { padding: 16px; min-height: 150px; gap: 6px; }
+  .home-hero-copy { padding: 16px; height: 100%; min-height: 0; gap: 6px; overflow: hidden; }
   .home-hero-badge { font-size: 9.5px; padding: 3px 9px; }
   .home-hero h1 { font-size: 23px; line-height: 1.12; }
   .home-hero p { font-size: 12px; line-height: 1.45; max-width: 72%; }
