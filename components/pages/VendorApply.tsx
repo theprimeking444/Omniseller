@@ -290,7 +290,7 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
       <div className="page-head">
         <span className="eyebrow">Vendor application</span>
         <h1>Open your store on Omniseller</h1>
-        <p>Signed in as {user.email}. Fill in your personal details and store details. Your vendor dashboard opens once an admin approves your application.</p>
+        <p>Signed in as {user.email}. Fill in your personal details and store details. Your vendor dashboard opens once approved.</p>
       </div>
 
       {rejected && (
@@ -329,7 +329,7 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
             <form className="account-card" onSubmit={nextPhase} noValidate>
               <div className="account-card-head">
                 <h2><IdCard size={19} /> Phase 1: Personal details</h2>
-                <p>Use the exact name on your NIN. An admin compares these details with your ID photo and selfie.</p>
+                <p>Use the exact name on your NIN.</p>
               </div>
               <div className="form-grid">
                 <label className="field">
