@@ -490,6 +490,7 @@ export function PickupModal({ item, onClose, onSaved }: { item: PickupPoint | nu
 // ── Delivery area editor ────────────────────────────────────────────────────
 export function DeliveryModal({ item, onClose, onSaved }: { item: DeliveryLocation | null; onClose: () => void; onSaved: () => void }) {
   const { toast } = useStore();
+  const [zone, setZone] = useState(item?.zone || '');
   const [name, setName] = useState(item?.name || '');
   const [amount, setAmount] = useState(item ? String(item.amount) : '500');
   const [sort, setSort] = useState(String(item?.sort ?? 5));
@@ -507,7 +508,7 @@ export function DeliveryModal({ item, onClose, onSaved }: { item: DeliveryLocati
       const res = await fetch(item ? `/api/delivery-locations/${item.id}` : '/api/delivery-locations', {
         method: item ? 'PATCH' : 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: name.trim(), amount: Number(amount), active, sort: Number(sort) || 0 }),
+        body: JSON.stringify({ zone: zone.trim(), name: name.trim(), amount: Number(amount), active, sort: Number(sort) || 0 }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) return setError(data.error || 'We could not save the delivery area.');
@@ -525,7 +526,8 @@ export function DeliveryModal({ item, onClose, onSaved }: { item: DeliveryLocati
     <Modal open onClose={onClose} title={item ? 'Edit delivery area' : 'Add delivery area'}>
       {error && <Alert tone="error">{error}</Alert>}
       <form className="form-grid" onSubmit={save}>
-        <label className="field field-wide"><span>Area or location name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. GRA / Trans-Amadi" maxLength={80} required /><small>Shown to customers at checkout. Delivery is within Port Harcourt only.</small></label>
+        <label className="field field-wide"><span>Zone</span><input value={zone} onChange={(e) => setZone(e.target.value)} placeholder="e.g. Zone 1 · 0-5 km" maxLength={60} /><small>Areas in the same zone show together at checkout, with the charge for that zone.</small></label>
+        <label className="field field-wide"><span>Area or location name</span><input value={name} onChange={(e) => setName(e.target.value)} placeholder="e.g. Choba" maxLength={80} required /><small>Shown to customers at checkout. Delivery is within Port Harcourt only.</small></label>
         <label className="field"><span>Delivery charge (₦)</span><input type="number" min={0} step={50} value={amount} onChange={(e) => setAmount(e.target.value)} required /></label>
         <label className="field"><span>Sort order</span><input type="number" value={sort} onChange={(e) => setSort(e.target.value)} /></label>
         <label className="check-row field-wide"><input type="checkbox" checked={active} onChange={(e) => setActive(e.target.checked)} /><span>Customers can choose this delivery area</span></label>

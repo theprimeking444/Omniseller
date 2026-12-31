@@ -1125,7 +1125,7 @@ export default function AdminPage() {
           {tab === 'delivery' && (
             <section className="panel" data-reveal>
               <div className="panel-head">
-                <div><h2>Delivery areas and charges</h2><p>Customers choose one of these areas for delivery in Port Harcourt only. The charge is added to the order total at checkout. Change an amount or add an area at any time.</p></div>
+                <div><h2>Delivery zones, areas and charges</h2><p>Areas are grouped into zones by distance from Choba. Each zone has one fixed charge that is added to the order total at checkout. Change an amount or add an area at any time.</p></div>
                 <button type="button" className="btn btn-primary btn-sm" onClick={() => setModal({ type: 'delivery', item: null })}><Plus size={16} /> Add delivery area</button>
               </div>
               {deliveries.length === 0 ? (
@@ -1133,10 +1133,11 @@ export default function AdminPage() {
               ) : (
                 <div className="table-wrap">
                   <table className="data-table">
-                    <thead><tr><th>Area</th><th>Charge</th><th>Sort</th><th>Status</th><th>Actions</th></tr></thead>
+                    <thead><tr><th>Zone</th><th>Area</th><th>Charge</th><th>Sort</th><th>Status</th><th>Actions</th></tr></thead>
                     <tbody>
                       {deliveries.map((d) => (
                         <tr key={d.id}>
+                          <td>{d.zone || 'Other areas'}</td>
                           <td><strong>{d.name}</strong></td>
                           <td><strong>{naira(d.amount)}</strong></td>
                           <td>{d.sort}</td>

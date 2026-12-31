@@ -19,7 +19,7 @@ export async function PATCH(request: Request, ctx: Ctx) {
     const check = validateDeliveryLocation(body, existing);
     if (check.error || !check.data) return jsonError(check.error || 'Check the delivery details.');
     const d = check.data;
-    db.prepare('UPDATE delivery_locations SET name = ?, amount = ?, active = ?, sort = ? WHERE id = ?').run(d.name, d.amount, d.active, d.sort, Number(id));
+    db.prepare('UPDATE delivery_locations SET zone = ?, name = ?, amount = ?, active = ?, sort = ? WHERE id = ?').run(d.zone, d.name, d.amount, d.active, d.sort, Number(id));
     return NextResponse.json({ location: db.prepare('SELECT * FROM delivery_locations WHERE id = ?').get(Number(id)) });
   } catch (error) {
     console.error('delivery update error', error);

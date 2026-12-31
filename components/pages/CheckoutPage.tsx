@@ -112,6 +112,19 @@ export default function CheckoutPage() {
   const discount = voucher ? Math.min(voucher.discount, subtotal) : 0;
   const blocked = lines.some((l) => l.unavailable);
   const chosenDelivery = deliveries.find((d) => d.id === deliveryId) || null;
+  const zoneGroups = useMemo(() => {
+    const map = new Map<string, DeliveryLocation[]>();
+    for (const d of deliveries) {
+      const zone = (d.zone || '').trim() || 'Other areas';
+      if (!map.has(zone)) map.set(zone, []);
+      map.get(zone)!.push(d);
+    }
+    return Array.from(map.entries()).map(([zone, items]) => ({
+      zone,
+      items,
+      amount: Math.max(...items.map((i) => Number(i.amount) || 0)),
+    }));
+  }, [deliveries]);
   const deliveryFee = method === 'delivery' && chosenDelivery ? Number(chosenDelivery.amount) : 0;
   const total = Math.max(0, subtotal - discount) + deliveryFee;
   const hasVendorItems = lines.some((l) => {
@@ -382,19 +395,24 @@ export default function CheckoutPage() {
                 {deliveries.length === 0 ? (
                   <Alert tone="error">No delivery areas are open right now. Choose a pickup point or check back shortly.</Alert>
                 ) : (
-                  <div className="pickup-list">
-                    {deliveries.map((d) => (
-                      <label key={d.id} className={`pickup-option${deliveryId === d.id ? ' on' : ''}`}>
-                        <input type="radio" name="delivery" checked={deliveryId === d.id} onChange={() => setDeliveryId(d.id)} />
-                        <span className="pickup-radio" aria-hidden="true" />
-                        <span className="pickup-body">
-                          <strong><Truck size={16} /> {d.name}</strong>
-                          <span>Delivery charge: <strong>{naira(d.amount)}</strong></span>
-                        </span>
-                        <BadgeCheck size={19} className="pickup-check" />
-                      </label>
-                    ))}
-                  </div>
+                  <label className="field">
+                    <span>Your delivery area in Port Harcourt</span>
+                    <select value={deliveryId ?? ''} onChange={(e) => setDeliveryId(Number(e.target.value))} required>
+                      <option value="" disabled>Choose your area</option>
+                      {zoneGroups.map((g) => (
+                        <optgroup key={g.zone} label={`${g.zone} · ${naira(g.amount)}`}>
+                          {g.items.map((d) => (
+                            <option key={d.id} value={d.id}>{d.name}</option>
+                          ))}
+                        </optgroup>
+                      ))}
+                    </select>
+                    <small>
+                      {chosenDelivery
+                        ? `Delivery charge for ${chosenDelivery.name}: ${naira(chosenDelivery.amount)}.`
+                        : 'Pick the area closest to you. The delivery charge shows with each zone.'}
+                    </small>
+                  </label>
                 )}
                 <label className="field" style={{ marginTop: 12 }}>
                   <span>Your delivery address</span>

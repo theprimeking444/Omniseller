@@ -27,8 +27,8 @@ export async function POST(request: Request) {
     if (check.error || !check.data) return jsonError(check.error || 'Check the delivery details.');
     const d = check.data;
     const info = getDb()
-      .prepare('INSERT INTO delivery_locations (name, amount, active, sort) VALUES (?, ?, ?, ?)')
-      .run(d.name, d.amount, d.active, d.sort);
+      .prepare('INSERT INTO delivery_locations (zone, name, amount, active, sort) VALUES (?, ?, ?, ?, ?)')
+      .run(d.zone, d.name, d.amount, d.active, d.sort);
     return NextResponse.json({ location: getDb().prepare('SELECT * FROM delivery_locations WHERE id = ?').get(Number(info.lastInsertRowid)) }, { status: 201 });
   } catch (error) {
     console.error('delivery create error', error);

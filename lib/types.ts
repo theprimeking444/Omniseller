@@ -85,6 +85,7 @@ export type PickupPoint = {
 
 export type DeliveryLocation = {
   id: number;
+  zone: string;
   name: string;
   amount: number;
   active: number;

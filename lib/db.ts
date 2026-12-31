@@ -190,6 +190,7 @@ function initDb(): Database.Database {
     );
     CREATE TABLE IF NOT EXISTS delivery_locations (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
+      zone TEXT NOT NULL DEFAULT '',
       name TEXT NOT NULL,
       amount INTEGER NOT NULL DEFAULT 0 CHECK(amount >= 0),
       active INTEGER NOT NULL DEFAULT 1,
@@ -237,6 +238,10 @@ function initDb(): Database.Database {
   for (const [name, def] of VENDOR_COLUMNS) {
     if (!userCols.some((c) => c.name === name)) db.exec(`ALTER TABLE users ADD COLUMN ${name} ${def}`);
   }
+
+  // Delivery zones for older databases.
+  const deliveryCols = db.prepare('PRAGMA table_info(delivery_locations)').all() as { name: string }[];
+  if (!deliveryCols.some((c) => c.name === 'zone')) db.exec("ALTER TABLE delivery_locations ADD COLUMN zone TEXT NOT NULL DEFAULT ''");
 
   // Delivery details and charges live on the order.
   const orderCols = db.prepare('PRAGMA table_info(orders)').all() as { name: string }[];
@@ -454,23 +459,46 @@ function migratePickupChoba(db: Database.Database) {
   db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('pickup_choba_v2', '1')").run();
 }
 
-// Delivery areas in Port Harcourt with their charges. Admin can change them at any time.
+// Delivery zones across Port Harcourt, grouped by distance from our base in Choba.
+// Every area in a zone has the same fixed charge. Admin can change them at any time.
 function seedDeliveryLocations(db: Database.Database) {
-  const done = db.prepare("SELECT value FROM settings WHERE key = 'delivery_seeded_v1'").get();
+  const done = db.prepare("SELECT value FROM settings WHERE key = 'delivery_zones_v1'").get();
   if (done) return;
-  const count = db.prepare('SELECT COUNT(*) AS n FROM delivery_locations').get() as { n: number };
-  if (count.n === 0) {
-    const insert = db.prepare('INSERT INTO delivery_locations (name, amount, active, sort) VALUES (?, ?, 1, ?)');
-    const rows: [string, number, number][] = [
-      ['Choba / UNIPORT area', 500, 1],
-      ['Rumuokoro / Ozuoba', 1000, 2],
-      ['Rumuola / NTA / Woji', 1200, 3],
-      ['GRA / Trans-Amadi / Port Harcourt city centre', 1500, 4],
-    ];
-    for (const [name, amount, sort] of rows) insert.run(name, amount, sort);
-  }
-  db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('delivery_seeded_v1', '1')").run();
+
+  // The first seed had only four big areas. Remove those four so the full list takes over.
+  const oldSeed = db.prepare("SELECT value FROM settings WHERE key = 'delivery_seeded_v1'").get() as { value: string } | undefined;
+  const tx = db.transaction(() => {
+    if (oldSeed) {
+      const old = db.prepare('DELETE FROM delivery_locations WHERE name = ?');
+      for (const name of ['Choba / UNIPORT area', 'Rumuokoro / Ozuoba', 'Rumuola / NTA / Woji', 'GRA / Trans-Amadi / Port Harcourt city centre']) {
+        old.run(name);
+      }
+    }
+    const count = db.prepare('SELECT COUNT(*) AS n FROM delivery_locations').get() as { n: number };
+    if (count.n === 0) {
+      const insert = db.prepare('INSERT INTO delivery_locations (zone, name, amount, active, sort) VALUES (?, ?, ?, 1, ?)');
+      for (const z of PORT_HARCOURT_ZONES) {
+        z.areas.forEach((name, index) => {
+          insert.run(z.zone, name, z.amount, z.order + index);
+        });
+      }
+    }
+    db.prepare("INSERT OR REPLACE INTO settings (key, value) VALUES ('delivery_zones_v1', '1')").run();
+  });
+  tx();
 }
+
+// Distance is the road distance from Choba (UNIPORT side), our pickup base.
+const PORT_HARCOURT_ZONES: { zone: string; amount: number; order: number; areas: string[] }[] = [
+  { zone: 'Zone 1 · 0-5 km', amount: 300, order: 100, areas: ['Choba', 'UNIPORT Choba', 'Alakahia', 'Rumuosi', 'Ozuoba'] },
+  { zone: 'Zone 2 · 5-10 km', amount: 500, order: 200, areas: ['Aluu', 'Rumuokparali', 'Rumuokoro', 'Rumuodara', 'Rumuagholu', 'Mgbuoba', 'Rumuekini'] },
+  { zone: 'Zone 3 · 10-15 km', amount: 700, order: 300, areas: ['Eliozu', 'Rumuola', 'Rumuokwuta', 'Rumueme', 'Rumuigbo', 'Rumuodumaya', 'Rumuogba', 'Rukpokwu', 'NTA Road', 'Ada George'] },
+  { zone: 'Zone 4 · 15-20 km', amount: 900, order: 400, areas: ['Old GRA', 'New GRA', 'GRA Phase 2', 'GRA Phase 3', 'D-Line', 'Rumuomasi', 'Elekahia', 'Woji', 'Rumuolumeni', 'Igwuruta'] },
+  { zone: 'Zone 5 · 20-25 km', amount: 1100, order: 500, areas: ['Trans-Amadi', 'Peter Odili Road', 'Rumuobiakani', 'Elelenwo', 'Oginigba', 'Mile 1 Diobu', 'Mile 2 Diobu', 'Mile 3 Diobu', 'Port Harcourt Town', 'Borokiri', 'Eleme', 'Okrika'] },
+  { zone: 'Zone 6 · 25-30 km', amount: 1300, order: 600, areas: ['Onne', 'Oyigbo', 'Isiokpo', 'Omagwa', 'Chokocho'] },
+  { zone: 'Zone 7 · 30-35 km', amount: 1500, order: 700, areas: ['Port Harcourt Airport Omagwa', 'Ubima', 'Eberi'] },
+  { zone: 'Zone 8 · 35 km and above', amount: 1800, order: 800, areas: ['Elele', 'Emohua', 'Okehi Etche'] },
+];
 
 function seedIfNeeded(db: Database.Database) {
   const seeded = db.prepare("SELECT value FROM settings WHERE key = 'seeded'").get() as { value: string } | undefined;
