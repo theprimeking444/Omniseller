@@ -1171,7 +1171,7 @@ export default function AdminPage() {
                     <tbody>
                       {itemRequests.map((r) => (
                         <tr key={r.id}>
-                          <td><strong>{r.title}</strong>{r.details ? <small className="block-small">{r.details}</small> : null}{r.budget ? <small className="block-small">Budget: {naira(r.budget)}</small> : null}<small className="block-small">Sent {formatDate(r.created_at)}</small></td>
+                          <td><strong>{r.title}</strong>{r.details ? <small className="block-small">{r.details}</small> : null}{r.budget ? <small className="block-small">Budget: {naira(r.budget)}</small> : null}<small className="block-small">Submitted {formatDate(r.created_at)}</small></td>
                           <td>{r.name}<small className="block-small">{r.email}</small><small className="block-small">{r.phone || 'No phone'}</small></td>
                           <td>{r.notify_email ? 'Email' : 'No'}{r.notify_browser ? ' + browser' : ''}</td>
                           <td>

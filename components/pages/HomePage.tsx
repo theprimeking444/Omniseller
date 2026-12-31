@@ -295,7 +295,7 @@ export default function HomePage() {
         <div className="vendor-band request-band" data-reveal>
           <div className="vendor-band-copy">
             <h2>Couldn&apos;t find an item you want? Request for it here.</h2>
-            <p>Tell us what you are looking for. We will notify you when it is available in the store.</p>
+            <p>Request the item you want. We will notify you when it is available in the store.</p>
             <AppLink href="/request-item" className="btn btn-light">Request an item <ArrowRight size={16} /></AppLink>
           </div>
         </div>

@@ -24,7 +24,7 @@ type ItemRequest = {
 function statusLabel(status: string): { text: string; tone: 'ok' | 'info' | 'error' } {
   if (status === 'available') return { text: 'Available now', tone: 'ok' };
   if (status === 'closed') return { text: 'Closed', tone: 'error' };
-  return { text: 'We are looking for it', tone: 'info' };
+  return { text: 'Submitted', tone: 'info' };
 }
 
 export default function RequestItemPage() {
@@ -138,7 +138,7 @@ export default function RequestItemPage() {
         }
       }
       setDone({ title: title.trim(), email: email.trim(), browser });
-      toast(notify ? 'Request sent. We will tell you when the item is available.' : 'Request sent.');
+      toast(notify ? 'Request submitted. We will tell you when the item is available.' : 'Request submitted.');
       setTitle('');
       setDetails('');
       setBudget('');
@@ -155,13 +155,13 @@ export default function RequestItemPage() {
       <div className="page-head">
         <span className="eyebrow">Ask and we will find it</span>
         <h1>Couldn&apos;t find an item you want? Request for it here.</h1>
-        <p>Tell us what you are looking for. We will tell you when it is available on Omniseller.</p>
+        <p>Request the item you want. We will tell you when it is available on Omniseller.</p>
       </div>
 
       {done && (
         <div style={{ marginBottom: 18 }}>
           <Alert tone="ok">
-            <strong>Request sent for “{done.title}”.</strong>{' '}
+            <strong>Request submitted for “{done.title}”.</strong>{' '}
             {done.browser === 'on'
               ? `Browser notifications are on. You will also get an email at ${done.email} when it is available.`
               : `We will send an email to ${done.email} when it is available.`}
@@ -229,7 +229,7 @@ export default function RequestItemPage() {
                   <div key={r.id} className="mini-cart-row">
                     <div>
                       <strong>{r.title}</strong>
-                      <small>Sent {formatDate(r.created_at)}{r.budget ? ` · Budget ${naira(r.budget)}` : ''} · {st.text}{r.admin_note ? ` · ${r.admin_note}` : ''}</small>
+                      <small>{st.text} {formatDate(r.created_at)}{r.budget ? ` · Budget ${naira(r.budget)}` : ''}{r.admin_note ? ` · ${r.admin_note}` : ''}</small>
                     </div>
                   </div>
                 );

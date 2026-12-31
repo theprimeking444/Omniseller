@@ -438,19 +438,19 @@ export function HelpPage() {
   }, []);
 
   const faqs: { q: string; a: string }[] = useMemo(() => [
-    { q: 'How do I place an order?', a: 'Browse or search for an item, choose any size or colour, and add it to your cart. Then tap Go to checkout, choose a pickup point and pay. Sign in is required during checkout. Popular items sell fast, so do not wait too long.' },
-    { q: 'Why does an item say “Sold out”?', a: 'It means the item has no stock left for now. You can save it to your wishlist and check again later.' },
-    { q: 'How do payments work?', a: config.paystackEnabled ? 'Payments are handled by Paystack. You can pay by card, bank transfer or USSD on their secure page. Your order is confirmed after Paystack tells us the payment went through.' : 'Paystack is not connected to this copy yet, so checkout currently uses a clearly marked test payment. No real money is charged. Once PAYSTACK_SECRET_KEY is added, live Paystack payments switch on automatically.' },
-    { q: 'When will my order be ready?', a: 'We update your order in three steps: Placed, Confirmed and Ready for pickup. Follow it under Orders. When it is ready, the status changes and your collection code appears on the order page. Orders from the Official Store placed before 11:49 PM of the current day are available for pickup the next day. Orders from other vendor stores placed before 6:00 PM are available for pickup the next day.' },
-    { q: 'How do I collect my order?', a: 'Go to the pickup point you chose during opening hours. Show your 6-digit order code to the pickup staff, collect your item, then enter the same code under Orders to confirm collection. Confirming collection unlocks reviews for the items you received.' },
-    { q: 'What are the pickup hours?', a: 'CHOBA pickup at Bahamas Estate, Choba is open Friday 9:00 AM to 4:00 PM and Saturday 10:00 AM to 3:00 PM. UNIPORT pickup is open Monday to Friday 10:00 AM to 6:00 PM and Saturday 10:00 AM to 4:00 PM. Pickup points are closed on Sunday. If hours change, the checkout page shows the latest times.' },
-    { q: 'Do you deliver?', a: 'Yes. At checkout, choose Delivery in Port Harcourt and pick your area. The charge for each area shows before you pay. Delivery is within Port Harcourt only. Delivery charges apply to all deliveries. Admin can change the areas and charges at any time.' },
-    { q: 'I cannot find an item I want. What can I do?', a: 'Use the “Couldn’t find an item you want? Request for it here.” page. Tell us the item and turn on notifications. When the item is available, we notify you. If you decline browser notifications, we send an email to the address you gave.' },
-    { q: 'Can I cancel or get a refund?', a: 'Contact support with your order reference as soon as possible. If an order has not been collected, admin can cancel it and release the stock. Refunds for paid orders are recorded on the order and processed back through Paystack.' },
-    { q: 'How do reviews work?', a: 'Sign in, open any product page and click “Write a review”. You can give a rating from 1 to 5 and write a review. You can also review items from a collected order on the Pending reviews page.' },
-    { q: 'Can I search by store?', a: 'Yes. Use the Store filter on the search page, or tap a store name on any product. You can copy the store link and share it. Buyers stay on Omniseller.' },
-    { q: 'How do I sell on Omniseller?', a: 'Open “Sell on Omniseller” and choose “Create Vendor Account”. Phase 1 collects your full name, phone, NIN, ID photo, selfie and OPay or PalmPay details. Phase 2 collects your store name, city and address. An admin approves or rejects your application. After approval, add your goods with photos, price, the exact stock you have, and variants. New listings go live only after an admin approves them. Omniseller charges 8.5% of every sale from your items for maintenance, bank charges and other running costs. Ads charges are separate. We transfer money to your bank account only when Management has received the goods.' },
-    { q: 'How do I use a voucher?', a: 'Open the Vouchers page, copy a code, and paste it into the voucher box on the checkout page. Tap Apply to see the discount before you pay. Only one voucher can be used per order.' },
+    { q: 'How do I place an order?', a: 'Find the item you want, pick your size or colour, and add it to your cart. Go to checkout, choose pickup or delivery, and pay. You need to sign in to finish your order.' },
+    { q: 'Why does an item say “Sold out”?', a: 'It means the item is out of stock for now. Save it to your wishlist and check again later.' },
+    { q: 'How do payments work?', a: config.paystackEnabled ? 'You pay on Paystack’s secure page with your card, bank transfer or USSD. Your order is confirmed as soon as the payment goes through.' : 'Online payment is not ready yet. Checkout uses a test payment for now, so no real money is taken.' },
+    { q: 'When will my order be ready?', a: 'Follow your order under Orders. You will see three steps: Placed, Confirmed and Ready for pickup. When it is ready, your pickup code shows on the order page. Official Store orders placed before 11:49 PM are ready the next day. Orders from other stores placed before 6 PM are also ready the next day.' },
+    { q: 'How do I collect my order?', a: 'Go to your pickup point during opening hours. Show your 6-digit code to the staff and collect your item. Then enter the same code under Orders to confirm you have collected it. After that, you can write a review.' },
+    { q: 'What are the pickup hours?', a: 'Choba pickup at Bahamas Estate, Choba is open Friday 9 AM to 4 PM and Saturday 10 AM to 3 PM. UNIPORT pickup is open Monday to Friday 10 AM to 6 PM and Saturday 10 AM to 4 PM. Both are closed on Sunday.' },
+    { q: 'Do you deliver?', a: 'Yes, we deliver within Port Harcourt. At checkout, choose Delivery and pick your area. The delivery charge shows before you pay.' },
+    { q: 'I cannot find an item I want. What can I do?', a: 'Go to Request an item and tell us what you want. Turn on notifications and we will tell you when it is available. If browser notifications are off, we send you an email instead.' },
+    { q: 'Can I cancel or get a refund?', a: 'Contact support as soon as you can and give your order reference. If you have not collected your order, we can cancel it. If you already paid, the refund goes back through Paystack.' },
+    { q: 'How do reviews work?', a: 'Sign in and open the item you bought. Tap “Write a review”, give a rating from 1 to 5, and write your review. You can also review items you collected from the Pending reviews page.' },
+    { q: 'Can I search by store?', a: 'Yes. Use the Store filter on the search page, or tap the store name on any item. You can also copy the store link and share it.' },
+    { q: 'How do I sell on Omniseller?', a: 'Open Sell on Omniseller and tap Create Vendor Account. Step 1 asks for your personal details. Step 2 asks for your store details. Your vendor dashboard opens once approved. Then you can add your goods with photos, price and stock. We pay you after we receive the goods. Our fee is 8.5% of each sale from your items.' },
+    { q: 'How do I use a voucher?', a: 'Open the Vouchers page and copy a code. Paste it in the voucher box at checkout, then tap Apply to see your discount. You can use one voucher per order.' },
   ], [config.paystackEnabled]);
 
   return (
@@ -464,7 +464,7 @@ export function HelpPage() {
       <div className="help-layout">
         <div className="help-main">
           <section className="help-card" data-reveal>
-            <h2><CircleHelp size={20} /> Common questions</h2>
+            <h2><CircleHelp size={20} /> Frequently asked questions</h2>
             <div className="faq-list">
               {faqs.map((f, i) => (
                 <details key={f.q} open={i === 0}>
