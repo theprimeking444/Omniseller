@@ -16,8 +16,8 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
     document.body.style.overflow = 'hidden';
     // The splash always plays on every device.
     timers.push(window.setTimeout(() => setPhase('reveal'), 400));
-    timers.push(window.setTimeout(() => setPhase('leave'), 2200));
-    timers.push(window.setTimeout(() => doneRef.current(), 2750));
+    timers.push(window.setTimeout(() => setPhase('leave'), 3000));
+    timers.push(window.setTimeout(() => doneRef.current(), 3550));
     return () => {
       timers.forEach((t) => window.clearTimeout(t));
       document.body.style.overflow = prevOverflow;

@@ -537,3 +537,58 @@ export function DeliveryModal({ item, onClose, onSaved }: { item: DeliveryLocati
     </Modal>
   );
 }
+
+// ── Vendor suspend or reactivate ────────────────────────────────────────────
+export function VendorAccessModal({ vendor, onClose, onDone }: { vendor: { id: number; name: string; active: number }; onClose: () => void; onDone: () => void }) {
+  const { toast } = useStore();
+  const suspending = Boolean(vendor.active);
+  const word = suspending ? 'SUSPEND' : 'REACTIVATE';
+  const [typed, setTyped] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+
+  async function confirm() {
+    setError('');
+    if (typed.trim() !== word) return setError(`Type ${word} in capital letters to confirm.`);
+    setBusy(true);
+    try {
+      const res = await fetch(`/api/admin/users/${vendor.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ active: !suspending, confirm: typed.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) return setError(data.error || 'We could not update this vendor.');
+      toast(suspending ? `${vendor.name} is now suspended.` : `${vendor.name} is active again.`);
+      onDone();
+      onClose();
+    } catch {
+      setError('We could not reach the server.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={suspending ? 'Suspend this vendor?' : 'Reactivate this vendor?'}>
+      {error && <Alert tone="error">{error}</Alert>}
+      <div className="field" style={{ gap: 12 }}>
+        <p style={{ margin: 0, fontSize: 14, lineHeight: 1.55 }}>
+          {suspending
+            ? `Are you sure you want to suspend ${vendor.name}? This vendor will be signed out and cannot sign in until you reactivate the account.`
+            : `Are you sure you want to reactivate ${vendor.name}? This vendor can sign in and sell again.`}
+        </p>
+        <label className="field">
+          <span>Type {word} in capital letters to confirm</span>
+          <input value={typed} onChange={(e) => setTyped(e.target.value)} placeholder={word} autoComplete="off" autoCapitalize="characters" />
+        </label>
+        <div className="form-actions">
+          <button type="button" className="btn btn-primary" disabled={busy} onClick={confirm}>
+            {busy ? 'Please wait…' : suspending ? 'Suspend vendor' : 'Reactivate vendor'}
+          </button>
+          <button type="button" className="btn btn-outline" onClick={onClose}>Cancel</button>
+        </div>
+      </div>
+    </Modal>
+  );
+}

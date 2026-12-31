@@ -7,7 +7,7 @@ import {
 import { useStore } from '../StoreContext';
 import AuthForm from '../AuthForm';
 import { Alert, AppLink, AvatarImage, EmptyState, ProductImage, Spinner, StatusPill } from '../ui';
-import { BannerModal, CategoryModal, DeliveryModal, PickupModal, ProductModal, VoucherModal } from './AdminModals';
+import { BannerModal, CategoryModal, DeliveryModal, PickupModal, ProductModal, VendorAccessModal, VoucherModal } from './AdminModals';
 import { NEXT_STATUSES, formatDate, formatDateTime, formatTime, naira, pickupHours } from '@/lib/format';
 import { THEMES } from '@/lib/themes';
 import type { Banner, Category, DeliveryLocation, Order, PickupPoint, Product, Review, Voucher } from '@/lib/types';
@@ -212,6 +212,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [modal, setModal] = useState<ModalState>(null);
+  const [accessVendor, setAccessVendor] = useState<AdminVendor | null>(null);
   const [productSearch, setProductSearch] = useState('');
   const [productFilter, setProductFilter] = useState('all');
   const [orderSearch, setOrderSearch] = useState('');
@@ -535,26 +536,6 @@ export default function AdminPage() {
       }
       toast(message);
       if (url.startsWith('/api/categories')) await refreshCategories();
-      await afterChange();
-    } catch {
-      toast('We could not reach the server.', 'error');
-    } finally {
-      setBusyId('');
-    }
-  }
-
-  async function toggleUser(id: number, active: boolean, name: string, kind: 'customer' | 'vendor') {
-    if (active && !window.confirm(`${active ? 'Reactivate' : 'Suspend'} ${name}? ${active ? '' : 'They will be signed out and cannot sign in.'}`)) return;
-    if (!active && !window.confirm(`Reactivate ${name}?`)) return;
-    setBusyId(`user-${id}`);
-    try {
-      const res = await fetch(`/api/admin/users/${id}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ active: !active }) });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        toast(data.error || 'We could not update this account.', 'error');
-        return;
-      }
-      toast(`${name} is now ${!active ? 'active' : 'suspended'}.`);
       await afterChange();
     } catch {
       toast('We could not reach the server.', 'error');
@@ -1005,7 +986,7 @@ export default function AdminPage() {
                           </td>
                           <td>
                             <span className={`prod-pill ${v.active ? 'prod-live' : 'prod-rejected'}`}>{v.active ? 'Active' : 'Suspended'}</span>
-                            <button type="button" className={`btn btn-xs ${v.active ? 'btn-ghost danger' : 'btn-outline'}`} disabled={busyId === `user-${v.id}`} onClick={() => toggleUser(v.id, Boolean(v.active), v.name, 'vendor')}>{v.active ? 'Suspend' : 'Reactivate'}</button>
+                            <button type="button" className={`btn btn-xs ${v.active ? 'btn-ghost danger' : 'btn-outline'}`} onClick={() => setAccessVendor(v)}>{v.active ? 'Suspend' : 'Reactivate'}</button>
                           </td>
                         </tr>
                         );
@@ -1020,13 +1001,13 @@ export default function AdminPage() {
           {/* ── Customers ────────────────────────────────────────── */}
           {tab === 'customers' && (
             <section className="panel" data-reveal>
-              <div className="panel-head"><div><h2>Customers</h2><p>Customer accounts, order counts and lifetime spend on paid or test-paid orders.</p></div></div>
+              <div className="panel-head"><div><h2>Customers</h2><p>Customer accounts, order counts and lifetime spend on paid or test-paid orders. Customer accounts cannot be suspended.</p></div></div>
               {customers.length === 0 ? (
                 <div className="table-empty">No customer accounts yet.</div>
               ) : (
                 <div className="table-wrap">
                   <table className="data-table">
-                    <thead><tr><th>Customer</th><th>Contact</th><th>Orders</th><th>Spend</th><th>Joined</th><th>Account</th></tr></thead>
+                    <thead><tr><th>Customer</th><th>Contact</th><th>Orders</th><th>Spend</th><th>Joined</th></tr></thead>
                     <tbody>
                       {customers.map((c) => (
                         <tr key={c.id}>
@@ -1035,10 +1016,6 @@ export default function AdminPage() {
                           <td>{c.order_count}{c.last_order ? <small className="block-small">Last {formatDate(c.last_order)}</small> : null}</td>
                           <td>{naira(c.spend)}</td>
                           <td>{formatDate(c.created_at)}</td>
-                          <td>
-                            <span className={`prod-pill ${c.active ? 'prod-live' : 'prod-rejected'}`}>{c.active ? 'Active' : 'Suspended'}</span>
-                            <button type="button" className={`btn btn-xs ${c.active ? 'btn-ghost danger' : 'btn-outline'}`} disabled={busyId === `user-${c.id}`} onClick={() => toggleUser(c.id, Boolean(c.active), c.name, 'customer')}>{c.active ? 'Suspend' : 'Reactivate'}</button>
-                          </td>
                         </tr>
                       ))}
                     </tbody>
@@ -1265,6 +1242,7 @@ export default function AdminPage() {
       {modal?.type === 'voucher' && <VoucherModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
       {modal?.type === 'pickup' && <PickupModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
       {modal?.type === 'delivery' && <DeliveryModal key={modal.item?.id || 'new'} item={modal.item} onClose={() => setModal(null)} onSaved={afterChange} />}
+      {accessVendor && <VendorAccessModal key={accessVendor.id} vendor={{ id: accessVendor.id, name: accessVendor.name, active: Boolean(accessVendor.active) ? 1 : 0 }} onClose={() => setAccessVendor(null)} onDone={afterChange} />}
     </div>
   );
 }

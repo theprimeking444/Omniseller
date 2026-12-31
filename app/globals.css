@@ -1831,7 +1831,7 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
 .splash-leave { opacity: 0; pointer-events: none; }
 .splash-inner { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 0 20px; }
 .splash-logo { width: 280px; max-width: 80vw; height: auto; display: block; margin-bottom: 14px; }
-.splash-tagline { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; background: linear-gradient(110deg, #CC5500 35%, #FFD19A 50%, #CC5500 65%); background-size: 250% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: sheenSwipe 2.4s ease-in-out infinite; }
+.splash-tagline { margin: 0; font-size: 13px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; background: linear-gradient(110deg, #CC5500 35%, #FFD19A 50%, #CC5500 65%); background-size: 250% 100%; background-position: 100% 0; -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; color: transparent; animation: sheenSwipe 3s ease-in-out 1 both; }
 
 @keyframes sheenSwipe {
   0% { background-position: 100% 0; }
