@@ -143,13 +143,13 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
       <div className="container page-pad">
         <div className="vendor-landing">
           <div className="vendor-pitch" data-reveal>
-            <span className="eyebrow">Vendor dashboard</span>
+            <span className="eyebrow">Sell on Omniseller</span>
             <h1>Your goods. Your store name.</h1>
-            <p className="lead">Apply to become a vendor in two short steps. An admin checks your details and approves or rejects your application. After approval, you add goods with photos, prices and the exact stock you have.</p>
+            <p className="lead">Apply to sell on Omniseller in two short steps. Your vendor dashboard opens once approved.</p>
             <ul className="vendor-benefits">
-              <li><span><IdCard size={19} /></span><div><strong>Step 1: who you are</strong><p>Full Name, Phone, NIN, and a clear selfie.</p></div></li>
-              <li><span><Store size={19} /></span><div><strong>Step 2: your store</strong><p>Store Name, Your City, Store Address, and your OPay or PalmPay account.</p></div></li>
-              <li><span><ShieldCheck size={19} /></span><div><strong>Admin approval</strong><p>An admin approves or rejects your application. Only approved vendors can list goods, and new listings are checked too.</p></div></li>
+              <li><span><IdCard size={19} /></span><div><strong>Step 1: your details</strong><p>Your full name, phone, NIN and a clear selfie.</p></div></li>
+              <li><span><Store size={19} /></span><div><strong>Step 2: your store</strong><p>Your store name, city, address and payout account.</p></div></li>
+              <li><span><ShieldCheck size={19} /></span><div><strong>Approval</strong><p>An admin approves your application. After approval, you add your goods.</p></div></li>
             </ul>
           </div>
           <div className="vendor-auth-card" data-reveal>
@@ -198,7 +198,7 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
         <EmptyState
           icon={<Clock size={30} />}
           title="Your vendor application is waiting for admin approval"
-          text="An admin will check your NIN, ID photo, selfie and bank details and approve or reject your application. When it is approved, your vendor dashboard opens here."
+          text="An admin will check your application. Once approved, your vendor dashboard opens here."
           action={
             <div className="inline-actions">
               <button type="button" className="btn btn-primary" onClick={async () => { await refreshUser(); toast('Checked again.'); }}><Clock size={16} /> Check again</button>
