@@ -312,7 +312,7 @@ export default function HomePage() {
         <div className="vendor-band">
           <div className="vendor-band-copy">
             <h2>Turn your goods into money today</h2>
-            <AppLink href="/vendor" className="btn btn-light">Apply to sell <ArrowRight size={16} /></AppLink>
+            <AppLink href="/vendor" className="btn btn-light">Sell on Omniseller <ArrowRight size={16} /></AppLink>
           </div>
         </div>
       </section>

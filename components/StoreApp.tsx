@@ -52,6 +52,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
   const [showSplash, setShowSplash] = useState(true);
   const toastId = useRef(1);
 
+  const isVendor = user?.vendor_status === 'approved';
   const path = route.split('?')[0] || '/';
   const queryString = route.split('?')[1] || '';
   const query = useMemo(() => new URLSearchParams(queryString), [queryString]);
@@ -732,7 +733,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
                 <AppLink href="/orders" className="menu-link"><Package size={19} /> Track my order</AppLink>
                 <AppLink href="/help" className="menu-link"><ShieldCheck size={19} /> Help &amp; support</AppLink>
                 <AppLink href="/request-item" className="menu-link"><Package size={19} /> Request an item</AppLink>
-                <AppLink href="/vendor" className="menu-link"><Store size={19} /> Vendor dashboard</AppLink>
+                <AppLink href="/vendor" className="menu-link"><Store size={19} /> {isVendor ? 'Vendor dashboard' : 'Sell on Omniseller'}</AppLink>
                 {user?.role === 'admin' && <AppLink href="/admin" className="menu-link"><ShieldCheck size={19} /> Admin dashboard</AppLink>}
                 <div className="menu-foot">
                   {user ? (
@@ -795,7 +796,7 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
                 <li><strong>UNIPORT PICKUP</strong><br />FreshX Services Laundry Shop, Ground floor, Block A, Mandela Hostel, UNIPORT<br /><em>Mon–Fri 10am–6pm · Sat 10am–4pm</em></li>
                 <li><strong>CHOBA PICKUP</strong><br />Bahamas Estate, Choba<br /><em>Fri 9am–4pm · Sat 10am–3pm</em></li>
               </ul>
-              <AppLink href="/vendor" className="footer-vendor">Vendor dashboard <ChevronRight size={14} /></AppLink>
+              <AppLink href="/vendor" className="footer-vendor">{isVendor ? 'Vendor dashboard' : 'Sell on Omniseller'} <ChevronRight size={14} /></AppLink>
             </div>
           </div>
           <div className="container footer-bottom">

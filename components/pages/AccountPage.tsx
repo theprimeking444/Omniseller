@@ -172,7 +172,7 @@ export default function AccountPage() {
           {user.vendor_status === 'approved' && <AppLink href="/vendor" className="btn btn-dark"><Store size={17} /> View my Dashboard</AppLink>}
           {user.role === 'admin' && <AppLink href="/admin" className="btn btn-dark"><ShieldCheck size={17} /> Admin dashboard</AppLink>}
           {user.role !== 'admin' && user.vendor_status !== 'approved' && (
-            <AppLink href="/vendor" className="btn btn-outline"><Store size={17} /> {user.vendor_status === 'pending' ? 'Vendor application pending' : 'Become a vendor'}</AppLink>
+            <AppLink href="/vendor" className="btn btn-outline"><Store size={17} /> Sell on Omniseller</AppLink>
           )}
           <button type="button" className="btn btn-outline" onClick={logout}><LogOut size={16} /> Sign out</button>
         </div>
@@ -216,7 +216,7 @@ export default function AccountPage() {
               <AppLink href="/vendor" className="quick-card">
                 <span className="quick-icon"><Store size={22} /></span>
                 <div>
-                  <strong>{user.vendor_status === 'pending' ? 'Vendor application' : 'Sell on Omniseller'}</strong>
+                  <strong>Sell on Omniseller</strong>
                   <small>{user.vendor_status === 'pending' ? 'Waiting for admin approval' : 'Apply to sell your goods on Omniseller'}</small>
                 </div>
                 <ChevronRight size={18} />
