@@ -203,11 +203,11 @@ export default function RequestItemPage() {
             </label>
             <label className="check-row field-wide">
               <input type="checkbox" checked={notify} onChange={(e) => setNotify(e.target.checked)} />
-              <span>Notify me as soon as this item is available. We ask for browser notifications after you send the request. If you decline, we send an email instead.</span>
+              <span>Notify me when this item is available.</span>
             </label>
             <div className="field-wide form-actions">
               <button type="submit" className="btn btn-primary" disabled={busy}>
-                {busy ? <Spinner size={16} /> : <Send size={16} />} {busy ? 'Sending…' : 'Send request'}
+                {busy ? <Spinner size={16} /> : <Send size={16} />} {busy ? 'Sending…' : 'Submit Request'}
               </button>
             </div>
           </form>
