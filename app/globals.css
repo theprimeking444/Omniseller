@@ -1838,17 +1838,6 @@ h1, h2, h3, h4, p { overflow-wrap: break-word; }
   100% { background-position: -100% 0; }
 }
 
-.route-loader { position: fixed; inset: 0; z-index: 9990; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; background: radial-gradient(circle at 50% 45%, #ffffff 0%, #fdf5ec 46%, var(--bg) 100%); animation: routeLoaderIn .16s ease both; }
-.route-loader-leave { opacity: 0; transition: opacity .24s ease; pointer-events: none; }
-.route-loader-mark { display: grid; place-items: center; }
-.route-loader-mark img { display: block; width: 58px; height: auto; animation: oSpin .95s linear infinite; }
-.route-loader-bar { width: 86px; height: 3px; border-radius: 99px; background: rgba(190, 82, 16, .14); overflow: hidden; position: relative; }
-.route-loader-bar span { position: absolute; top: 0; bottom: 0; width: 40%; border-radius: inherit; background: linear-gradient(90deg, var(--orange-bright), var(--orange)); animation: routeLoaderSlide 1s ease-in-out infinite; }
-
-@keyframes oSpin { to { transform: rotate(360deg); } }
-@keyframes routeLoaderIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes routeLoaderSlide { 0% { left: -40%; } 100% { left: 100%; } }
-
 /* Live search suggestions */
 .header-search { position: relative; }
 .search-suggest { position: absolute; top: calc(100% + 6px); left: 0; right: 0; background: #fff; border: 1px solid var(--line); border-radius: 14px; box-shadow: 0 18px 40px rgba(30, 22, 14, .16); padding: 6px; z-index: 95; text-align: left; }

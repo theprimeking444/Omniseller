@@ -73,7 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
-        <noscript><style>{`.splash,.route-loader{display:none!important}`}</style></noscript>
+        <noscript><style>{`.splash{display:none!important}`}</style></noscript>
       </head>
       <body>{children}</body>
     </html>

@@ -6,7 +6,7 @@ import {
 } from 'lucide-react';
 import { StoreContext, type AuthMode, type StoreContextValue } from './StoreContext';
 import AuthForm from './AuthForm';
-import { RouteLoader, SplashScreen } from './BrandLoader';
+import { SplashScreen } from './BrandLoader';
 import { AppLink, AvatarImage, CategoryIcon, Logo, Modal, ProductImage, ThemeDecor } from './ui';
 import { naira } from '@/lib/format';
 import HomePage from './pages/HomePage';
@@ -50,10 +50,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
   const searchFormRef = useRef<HTMLFormElement | null>(null);
   const [socials, setSocials] = useState<Record<string, string>>({});
   const [showSplash, setShowSplash] = useState(true);
-  const [routeLoading, setRouteLoading] = useState(false);
-  const [routeLeaving, setRouteLeaving] = useState(false);
-  const navHide = useRef<number | undefined>(undefined);
-  const navDone = useRef<number | undefined>(undefined);
   const toastId = useRef(1);
 
   const path = route.split('?')[0] || '/';
@@ -74,20 +70,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
     else window.history.pushState({}, '', to);
     setRoute(window.location.pathname + window.location.search);
     window.scrollTo({ top: 0, behavior: 'auto' });
-    window.clearTimeout(navHide.current);
-    window.clearTimeout(navDone.current);
-    setRouteLeaving(false);
-    setRouteLoading(true);
-    navHide.current = window.setTimeout(() => setRouteLeaving(true), 560);
-    navDone.current = window.setTimeout(() => {
-      setRouteLoading(false);
-      setRouteLeaving(false);
-    }, 820);
-  }, []);
-
-  useEffect(() => () => {
-    window.clearTimeout(navHide.current);
-    window.clearTimeout(navDone.current);
   }, []);
 
   useEffect(() => {
@@ -601,7 +583,6 @@ export default function StoreApp({ initialPath }: { initialPath: string }) {
         <ThemeDecor theme={theme} />
 
         {showSplash && <SplashScreen onDone={() => setShowSplash(false)} />}
-        {routeLoading && !showSplash && <RouteLoader leaving={routeLeaving} />}
 
         <div className="top-strip">
           <div className="strip-ticker">

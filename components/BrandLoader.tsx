@@ -38,15 +38,3 @@ export function SplashScreen({ onDone }: { onDone: () => void }) {
     </div>
   );
 }
-
-/** Small overlay with the Omniseller O while a new page opens. */
-export function RouteLoader({ leaving = false }: { leaving?: boolean }) {
-  return (
-    <div className={`route-loader${leaving ? ' route-loader-leave' : ''}`} role="status" aria-label="Loading page">
-      <div className="route-loader-mark">
-        <img src="/omniseller-o.png" alt="" aria-hidden="true" />
-      </div>
-      <span className="route-loader-bar" aria-hidden="true"><span /></span>
-    </div>
-  );
-}
