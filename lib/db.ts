@@ -9,7 +9,29 @@ import type { Product, Review } from './types';
 
 const globalForDb = globalThis as unknown as { __omniDb?: Database.Database };
 
-export const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
+// Where the database and uploads live. On Railway, an attached volume sets
+// RAILWAY_VOLUME_MOUNT_PATH, and that folder is the only one that survives a
+// deploy. Use it automatically so accounts never go away after an update.
+function resolveDataDir(): string {
+  const explicit = (process.env.DATA_DIR || '').trim();
+  const volume = (process.env.RAILWAY_VOLUME_MOUNT_PATH || '').trim();
+  if (volume) {
+    const root = volume.replace(/\/+$/, '');
+    const inside = !!explicit && (explicit === root || explicit.startsWith(root + '/'));
+    if (explicit && inside) return explicit;
+    if (explicit && explicit !== '/data') {
+      console.warn(`[db] DATA_DIR is ${explicit}, but Railway attaches a volume at ${root}. Using the volume so data is kept.`);
+    }
+    return root;
+  }
+  if (explicit) return explicit;
+  if (process.env.RAILWAY_ENVIRONMENT) {
+    console.warn('[db] No Railway volume is attached. Add a volume at /data, or accounts and orders will be lost on the next deploy.');
+  }
+  return path.join(process.cwd(), 'data');
+}
+
+export const DATA_DIR = resolveDataDir();
 export const UPLOAD_DIR = path.join(DATA_DIR, 'uploads');
 
 function initDb(): Database.Database {

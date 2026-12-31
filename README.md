@@ -31,7 +31,7 @@ Open http://localhost:3000.
 | `ADMIN_EMAILS` | Optional comma-separated list of more admin emails. `omniseller.admin@gmail.com` and `osimvictorific@gmail.com` are always admin: an account with one of these emails becomes admin on sign-up, and an existing account with one of these emails is promoted on server start. |
 | `OMNISELLER_ADMIN_PASSWORD` | Optional. Overrides the password for `omniseller.admin@gmail.com`. The account and password are set on server start, and the password is reset on every restart. The default password is built in, so this account always works without any setup. |
 | `OSIM_ADMIN_PASSWORD` | Sets the password for `osimvictorific@gmail.com` (8+ characters). The account is created or updated on server start, and the password is reset to this value on every restart. |
-| `DATA_DIR` | Folder for the SQLite database and uploads. Default `./data`. |
+| `DATA_DIR` | Folder for the SQLite database and uploads. Default `./data`. On Railway with an attached volume it is set automatically to the volume path. |
 | `DATABASE_PATH` | Exact SQLite file path. Optional; overrides the file name inside `DATA_DIR`. |
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | Paystack keys. Leave empty to use marked test payments. |
 | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Brevo email API key and one verified sender email. With these set, password reset emails go to any user, with no domain needed. Brevo is used first when both Brevo and Resend are set. |
