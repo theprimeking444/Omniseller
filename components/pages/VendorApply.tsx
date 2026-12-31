@@ -6,7 +6,6 @@ import { useStore } from '../StoreContext';
 import AuthForm from '../AuthForm';
 import { Alert, AppLink, EmptyState, Spinner } from '../ui';
 
-const FEE = 500;
 
 type AppForm = {
   full_name: string;
@@ -152,7 +151,6 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
               <li><span><Store size={19} /></span><div><strong>Step 2: your store</strong><p>Store Name, Your City, Store Address, and your OPay or PalmPay account.</p></div></li>
               <li><span><ShieldCheck size={19} /></span><div><strong>Admin approval</strong><p>An admin approves or rejects your application. Only approved vendors can list goods, and new listings are checked too.</p></div></li>
             </ul>
-            <div className="vendor-pitch-note"><Store size={17} /> Omniseller charges 8.5% of every sale from your items. Ads charges are separate.</div>
           </div>
           <div className="vendor-auth-card" data-reveal>
             <div className="auth-head">
@@ -306,12 +304,9 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
           <section className="account-card" data-reveal>
             <h2><IdCard size={19} /> Phase 1: Personal details and check</h2>
             <ul className="vendor-benefits">
-              <li><span><ShieldCheck size={19} /></span><div><strong>Full name, phone and NIN</strong><p>Your date of birth is already inside your NIN, so we do not ask for it again.</p></div></li>
+              <li><span><ShieldCheck size={19} /></span><div><strong>Full name, phone and NIN</strong></div></li>
               <li><span><CircleCheck size={19} /></span><div><strong>Why we ask for your NIN</strong><p>We work with vendors we have not met face to face. Your NIN, ID photo and selfie let us confirm that every vendor is a real person. This protects buyers and stops fraud on the marketplace.</p></div></li>
-              <li><span><Store size={19} /></span><div><strong>Bank details</strong><p>Your OPay or PalmPay account name and number, so we can cross-check the name against your NIN.</p></div></li>
             </ul>
-            <p className="summary-help">Registration fee: <strong>₦{FEE.toLocaleString('en-NG')}</strong>, paid once. It covers the identity check (an NIN check costs about ₦400) and is collected before your store goes live.</p>
-            <p className="summary-help">Omniseller charges <strong>8.5%</strong> of every sale from your items. This fee covers maintenance, bank charges and other running costs. Ads charges are separate.</p>
             <button type="button" className="btn btn-primary" onClick={() => setStarted(true)}>Start my application <ArrowRight size={16} /></button>
           </section>
         </div>
@@ -348,7 +343,7 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
                       {ninBusy ? <Spinner size={14} /> : <ShieldCheck size={15} />} {ninBusy ? 'Checking…' : 'Verify my NIN'}
                     </button>
                   </div>
-                  <small>We need your NIN because we work with vendors we have not met in person. It confirms you are a real person and protects buyers from fraud. Your date of birth is inside your NIN, so we do not ask for it again.</small>
+                  <small>We need your NIN because we work with vendors we have not met in person. It confirms you are a real person and protects buyers from fraud.</small>
                   {user.nin_status === 'verified' && !ninNote && <Alert tone="ok">Your NIN is verified.</Alert>}
                   {ninNote && <Alert tone={ninNote.tone === 'ok' ? 'ok' : ninNote.tone === 'error' ? 'error' : 'info'}>{ninNote.text}</Alert>}
                 </div>
@@ -415,7 +410,6 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
                 </label>
               </div>
               <div className="vendor-pitch-note"><ShieldCheck size={17} /> List only goods you really have, with the exact quantity in stock. Wrong stock causes overselling and cancelled orders.</div>
-              <p className="summary-help">Registration fee: <strong>₦{FEE.toLocaleString('en-NG')}</strong> once. An admin checks your NIN, ID photo, selfie and bank details, then approves or rejects your application. Omniseller charges <strong>8.5%</strong> of each sale from your items for maintenance, bank charges and other running costs. Ads charges are separate.</p>
               <div className="form-actions">
                 <button type="button" className="btn btn-outline" onClick={() => { setPhase(1); window.scrollTo({ top: 0, behavior: 'auto' }); }}>Back</button>
                 <button type="submit" className="btn btn-primary" disabled={busy}>{busy ? <Spinner size={16} /> : null}{busy ? 'Sending…' : 'Send application'}</button>
