@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://omniseller.up.railway.app').replace(/\/$/, '');
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://www.omniseller.store').replace(/\/$/, '');
 const SITE_DESCRIPTION = 'The biggest Marketplace in Portharcourt City. Shop beauty, fashion, perfume, watches and more.';
 
 export const metadata: Metadata = {

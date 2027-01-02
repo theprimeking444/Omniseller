@@ -389,7 +389,7 @@ function ensureAdmin(db: Database.Database) {
   const allAdminEmails = adminEmails(db);
   for (const email of allAdminEmails) promote.run(email);
 
-  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@omniseller.ng').trim().toLowerCase();
+  const envAdminEmail = (process.env.ADMIN_EMAIL || 'admin@omniseller.store').trim().toLowerCase();
 
   // Set the password from the environment for each admin email that has one.
   for (const email of allAdminEmails) {

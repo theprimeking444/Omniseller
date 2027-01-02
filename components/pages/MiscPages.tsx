@@ -492,7 +492,7 @@ export function HelpPage() {
           <section className="help-card contact-help" data-reveal>
             <h2><Mail size={20} /> Contact support</h2>
             <p>Include your order reference so we can help faster.</p>
-            <a href="mailto:support@omniseller.ng" className="btn btn-dark btn-block"><Mail size={16} /> support@omniseller.ng</a>
+            <a href="mailto:support@omniseller.store" className="btn btn-dark btn-block"><Mail size={16} /> support@omniseller.store</a>
             <p className="summary-help">We reply within one working day. For urgent pickup issues, contact 0810 683 0704.</p>
             <a href="https://wa.me/2348106830704" target="_blank" rel="noopener noreferrer" className="btn btn-outline btn-block">Chat on WhatsApp: 0810 683 0704</a>
           </section>
@@ -627,7 +627,7 @@ export function ForgotPasswordPage() {
               </div>
               {!emailConfigured && (
                 <Alert tone="info">
-                  Email delivery is not set up yet on this site. To reset your password now, contact <a href="mailto:support@omniseller.ng">support@omniseller.ng</a> from the email on your account.
+                  Email delivery is not set up yet on this site. To reset your password now, contact <a href="mailto:support@omniseller.store">support@omniseller.store</a> from the email on your account.
                 </Alert>
               )}
               <AppLink href="/login" className="btn btn-primary btn-block">Back to sign in</AppLink>

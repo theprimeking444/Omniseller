@@ -26,7 +26,8 @@ Open http://localhost:3000.
 
 | Name | What it does |
 | --- | --- |
-| `NEXT_PUBLIC_APP_URL` | Public address of the app. Paystack sends payments back to this address. |
+| `NEXT_PUBLIC_APP_URL` | Public address of the app, for example `https://www.omniseller.store`. Paystack sends payments back to this address, and password reset links use it. |
+| `NEXT_PUBLIC_SITE_URL` | Optional. Public address used in share previews. Default `https://www.omniseller.store`. |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin account. It is created on first start only. Use 8+ characters. |
 | `ADMIN_EMAILS` | Optional comma-separated list of more admin emails. `omniseller.admin@gmail.com` and `osimvictorific@gmail.com` are always admin: an account with one of these emails becomes admin on sign-up, and an existing account with one of these emails is promoted on server start. |
 | `OMNISELLER_ADMIN_PASSWORD` | Optional. Overrides the password for `omniseller.admin@gmail.com`. The account and password are set on server start, and the password is reset on every restart. The default password is built in, so this account always works without any setup. |
@@ -36,7 +37,7 @@ Open http://localhost:3000.
 | `PAYSTACK_SECRET_KEY`, `PAYSTACK_PUBLIC_KEY` | Paystack keys. Leave empty to use marked test payments. |
 | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Brevo email API key and one verified sender email. With these set, password reset emails go to any user, with no domain needed. Brevo is used first when both Brevo and Resend are set. |
 | `RESEND_API_KEY` | Key from resend.com. Used when Brevo is not set. Without a verified domain, Resend only sends to your own Resend account email. Without either service, the reset page shows the support email instead. |
-| `EMAIL_FROM` | Resend sender for reset emails. The name is always "Omniseller". Default is `Omniseller <onboarding@resend.dev>`. After you verify a domain in Resend, use that domain, for example `Omniseller <no-reply@omniseller.ng>`. |
+| `EMAIL_FROM` | Resend sender for reset emails. The name is always "Omniseller". Default is `Omniseller <no-reply@omniseller.store>`. Set it to use another address on the verified domain, for example `Omniseller <support@omniseller.store>`. |
 | `PORT` | Server port. Railway sets this for you. Local default is 3000. |
 
 ## Put the code on GitHub
@@ -58,12 +59,12 @@ Replace `YOUR-NAME/omniseller` with your repository. The `.env.local` file and t
 3. Open the service → **Settings → Volumes → Add Volume**. Mount it at `/data`.
 4. Open **Variables** and add:
    - `DATA_DIR=/data`
-   - `NEXT_PUBLIC_APP_URL=https://your-app.up.railway.app` (use the domain Railway gives you)
-   - `ADMIN_EMAIL=admin@omniseller.ng`
+   - `NEXT_PUBLIC_APP_URL=https://www.omniseller.store`
+   - `ADMIN_EMAIL=admin@omniseller.store`
    - `ADMIN_PASSWORD=<a strong password>`
    - `PAYSTACK_SECRET_KEY` and `PAYSTACK_PUBLIC_KEY` when you are ready for live payments
    - `BREVO_API_KEY=<your Brevo key>` and `BREVO_SENDER_EMAIL=<your verified sender email>` so password reset emails reach every user now (no domain needed)
-   - Or, after you verify a domain in Resend: `RESEND_API_KEY=<your Resend key>` and `EMAIL_FROM="Omniseller <no-reply@omniseller.ng>"`
+   - Resend: `RESEND_API_KEY=<your Resend key>` and `EMAIL_FROM="Omniseller <no-reply@omniseller.store>"`
 5. Open **Settings → Networking → Generate Domain**.
 6. Copy that domain into `NEXT_PUBLIC_APP_URL` and redeploy.
 
@@ -78,7 +79,7 @@ Railway deletes the files on a server that has no volume. The SQLite database an
 In your Paystack dashboard, set the webhook URL to:
 
 ```
-https://your-app.up.railway.app/api/payments/webhook
+https://www.omniseller.store/api/payments/webhook
 ```
 
 ## Admin and demo data

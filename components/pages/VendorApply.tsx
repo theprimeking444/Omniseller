@@ -294,7 +294,7 @@ export default function VendorApply({ onApproved }: { onApproved?: () => void } 
       {rejected && (
         <div style={{ marginBottom: 18 }}>
           <Alert tone="error">
-            Your last application was rejected. Check your details below and send it again. Contact support@omniseller.ng if you need help.
+            Your last application was rejected. Check your details below and send it again. Contact support@omniseller.store if you need help.
           </Alert>
         </div>
       )}

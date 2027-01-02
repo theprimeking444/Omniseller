@@ -1,5 +1,5 @@
 const SENDER_NAME = 'Omniseller';
-const DEFAULT_FROM = `${SENDER_NAME} <onboarding@resend.dev>`;
+const DEFAULT_FROM = `${SENDER_NAME} <no-reply@omniseller.store>`;
 
 export function emailReady(): boolean {
   return Boolean((brevoKey() && brevoSender()) || resendKey());
